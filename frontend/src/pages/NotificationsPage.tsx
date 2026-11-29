@@ -10,7 +10,7 @@ import type { NotificationChannel, NotificationRecord } from '../types/notificat
 import type { InvoiceStatus, InvoiceSummary } from '../types/invoice'
 import { formatMoney } from '../lib/currency'
 
-const CHANNELS: NotificationChannel[] = ['EMAIL', 'SMS', 'WHATSAPP', 'IN_APP']
+const CHANNELS: NotificationChannel[] = ['EMAIL', 'SMS', 'WHATSAPP', 'PUSH', 'IN_APP']
 
 function StatusBadge({ status }: { status: NotificationRecord['status'] }) {
   return (
@@ -26,6 +26,7 @@ function ChannelBadge({ channel }: { channel: NotificationChannel }) {
     SMS:      'bg-purple-100 text-purple-700',
     WHATSAPP: 'bg-green-100 text-green-700',
     IN_APP:   'bg-indigo-100 text-indigo-700',
+    PUSH:     'bg-pink-100 text-pink-700',
   }
   return (
     <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${colours[channel]}`}>

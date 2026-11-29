@@ -160,6 +160,8 @@ public class NotificationService {
             case SMS, WHATSAPP -> invoice.getClient().getPhone() != null
                     ? invoice.getClient().getPhone() : "";
             case IN_APP   -> invoice.getOrganisation().getId().toString();
+            // Fan-out target is the client's devices; the sender rewrites this to "N of M devices"
+            case PUSH     -> "Client devices";
         };
     }
 

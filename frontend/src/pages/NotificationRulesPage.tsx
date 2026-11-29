@@ -7,7 +7,7 @@ import { notificationsApi } from '../api/notifications'
 import { CHANNEL_LABELS } from '../types/notification'
 import type { NotificationChannel, NotificationRule } from '../types/notification'
 
-const CHANNELS: NotificationChannel[] = ['EMAIL', 'SMS', 'WHATSAPP', 'IN_APP']
+const CHANNELS: NotificationChannel[] = ['EMAIL', 'SMS', 'WHATSAPP', 'PUSH', 'IN_APP']
 
 const ruleSchema = z.object({
   name: z.string().min(1, 'Name is required'),

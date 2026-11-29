@@ -1,0 +1,8 @@
+# Public entrypoint for docker-compose.prod.yml.
+# Caddy terminates TLS (auto Let's Encrypt for $DOMAIN) and hands everything to the
+# frontend nginx, which serves the SPA and proxies /api (incl. WebSockets) to the backend.
+
+{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy frontend:80
+}

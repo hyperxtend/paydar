@@ -69,6 +69,10 @@ services:
       BASE_URL:                 ${BASE_URL:-https://yourdomain.com}
       CORS_ORIGINS:             ${CORS_ORIGINS:-https://yourdomain.com}
       LOG_LEVEL:                ${LOG_LEVEL:-INFO}
+      VAPID_PUBLIC_KEY:         ${VAPID_PUBLIC_KEY}
+      VAPID_PRIVATE_KEY:        ${VAPID_PRIVATE_KEY}
+      VAPID_SUBJECT:            ${VAPID_SUBJECT:-mailto:admin@paydar.local}
+      SPRING_PROFILES_ACTIVE:   ${SPRING_PROFILES_ACTIVE:-}   # "seed" loads demo data once
     networks: [internal]
     deploy:
       resources:
@@ -83,14 +87,33 @@ services:
     restart: unless-stopped
     depends_on:
       - backend
+    networks: [internal, external]
+
+  # ── Caddy (public entrypoint + automatic HTTPS) ─────────────────────────────
+  # HTTPS is required for service workers and Web Push. Caddy fetches and renews
+  # a Let's Encrypt certificate for $DOMAIN on its own.
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - frontend
+    environment:
+      DOMAIN: ${DOMAIN}
     ports:
       - "${HTTP_PORT:-80}:80"
       - "${HTTPS_PORT:-443}:443"
-    networks: [internal, external]
+      - "${HTTPS_PORT:-443}:443/udp"   # HTTP/3
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data               # certificates — keep across restarts to avoid LE rate limits
+      - caddy_config:/config
+    networks: [external]
 
 volumes:
   postgres_data:
   redis_data:
+  caddy_data:
+  caddy_config:
 
 networks:
   internal:

@@ -1,4 +1,4 @@
-export type NotificationChannel = 'EMAIL' | 'SMS' | 'IN_APP' | 'WHATSAPP'
+export type NotificationChannel = 'EMAIL' | 'SMS' | 'IN_APP' | 'WHATSAPP' | 'PUSH'
 export type NotificationStatus  = 'PENDING' | 'SENT' | 'FAILED' | 'SKIPPED'
 
 export interface NotificationRule {
@@ -40,6 +40,7 @@ export const CHANNEL_LABELS: Record<NotificationChannel, string> = {
   SMS:      'SMS',
   IN_APP:   'In-app',
   WHATSAPP: 'WhatsApp',
+  PUSH:     'Push',
 }
 
 export const STATUS_COLOURS: Record<NotificationStatus, string> = {

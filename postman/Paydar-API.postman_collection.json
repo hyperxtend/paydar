@@ -591,11 +591,11 @@
                 {
                   "key": "channel",
                   "value": "EMAIL",
-                  "description": "One of EMAIL, SMS, IN_APP, WHATSAPP."
+                  "description": "One of EMAIL, SMS, IN_APP, WHATSAPP, PUSH."
                 }
               ]
             },
-            "description": "Fires a one-off notification for this invoice outside the normal rule schedule. Returns 202 Accepted immediately; delivery is async."
+            "description": "Fires a one-off notification for this invoice outside the normal rule schedule. Returns 202 Accepted immediately; delivery is async.\n\nPUSH sends a Web Push to every device the invoice's client opted in from on the public invoice page. With no devices the notification is recorded as SKIPPED; recipient becomes \"N of M devices\"."
           }
         }
       ]
@@ -738,6 +738,55 @@
               "path": ["v1", "public", "invoices", "{{shareToken}}", "pdf"]
             },
             "description": "Same PDF as the authenticated download, gated only by the share token. Use \"Send and Download\" in Postman to save the file."
+          }
+        },
+        {
+          "name": "Get VAPID Public Key",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/public/invoices/push/vapid-public-key",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "public", "invoices", "push", "vapid-public-key"]
+            },
+            "description": "Unauthenticated. Returns { publicKey } — the base64url VAPID key the browser passes as applicationServerKey to PushManager.subscribe(). Without VAPID_PUBLIC_KEY/VAPID_PRIVATE_KEY set, the backend generates a temporary pair on each start."
+          }
+        },
+        {
+          "name": "Subscribe Device to Push Reminders",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"endpoint\": \"https://fcm.googleapis.com/fcm/send/<device-token>\",\n  \"keys\": {\n    \"p256dh\": \"<base64url browser public key>\",\n    \"auth\": \"<base64url auth secret>\"\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/v1/public/invoices/{{shareToken}}/push-subscription",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "public", "invoices", "{{shareToken}}", "push-subscription"]
+            },
+            "description": "Unauthenticated, share-token gated. Body is the browser's PushSubscription.toJSON(). Ties the device to the invoice's client (upserts by endpoint). endpoint must be https. 204 No Content; 404 for an unknown token. Fake endpoints are accepted here but get pruned the first time a PUSH ping hits them."
+          }
+        },
+        {
+          "name": "Unsubscribe Device from Push Reminders",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/public/invoices/{{shareToken}}/push-subscription?endpoint=https://fcm.googleapis.com/fcm/send/<device-token>",
+              "host": ["{{baseUrl}}"],
+              "path": ["v1", "public", "invoices", "{{shareToken}}", "push-subscription"],
+              "query": [
+                { "key": "endpoint", "value": "https://fcm.googleapis.com/fcm/send/<device-token>", "description": "The subscription endpoint to remove (only if it belongs to this invoice's client)." }
+              ]
+            },
+            "description": "Stops reminders on that device. 204 No Content (idempotent)."
           }
         }
       ]

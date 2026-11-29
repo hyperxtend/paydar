@@ -75,6 +75,11 @@ app:
   stripe:
     secret-key: ${STRIPE_SECRET_KEY:}            # sk_test_...
     webhook-secret: ${STRIPE_WEBHOOK_SECRET:}    # whsec_...
+  push:
+    # Generate with: npx web-push generate-vapid-keys  (blank = temporary pair, dev only)
+    vapid-public-key: ${VAPID_PUBLIC_KEY:}
+    vapid-private-key: ${VAPID_PRIVATE_KEY:}
+    subject: ${VAPID_SUBJECT:mailto:admin@paydar.local}   # contact for push services: mailto: or https URL
   base-url: ${BASE_URL:http://localhost:5173}
 
 # ── Actuator ────────────────────────────────────────────────────────────────
