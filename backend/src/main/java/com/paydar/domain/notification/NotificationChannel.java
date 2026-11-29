@@ -4,5 +4,7 @@ public enum NotificationChannel {
     EMAIL,
     SMS,
     IN_APP,
-    WHATSAPP
+    WHATSAPP,
+    /** Web Push to the client's opted-in devices (see PushSubscription). */
+    PUSH
 }
