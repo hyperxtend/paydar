@@ -12,7 +12,8 @@ Paydar is a full-stack invoicing system with a not-so-secret superpower: it **wo
 - 🛡️ **MFA** — TOTP two-factor authentication with QR enrolment, backup codes, and step-up login
 - 👥 **Client management** — a proper address book for the people who owe you money
 - 🧾 **Invoicing** — line items, tax, discounts, statuses — full CRUD from draft to paid
-- 📣 **Multi-channel nudges** — email, SMS, WhatsApp and a live in-app bell, all rule-driven
+- 📣 **Multi-channel nudges** — email, SMS, WhatsApp, a live in-app bell and Web Push to the client's phone, all rule-driven
+- 📲 **Client device push** — clients tap "Turn on reminders" on their invoice link and get lock-screen notifications (Android, desktop, and iPhone via Add to Home Screen)
 - ⏰ **Overdue detection** — a Quartz scheduler that quietly checks due dates so you don't have to
 - 💳 **Payments** — Stripe hosted checkout + webhooks, or just log a payment manually
 - 📊 **Reporting** — live dashboard KPIs, AR aging buckets, and a one-click CSV export
@@ -26,7 +27,7 @@ Paydar is a full-stack invoicing system with a not-so-secret superpower: it **wo
 |---|---|
 | **Backend** | Java 21 · Spring Boot 3 · Spring Security 6 · Spring Data JPA · Flyway · Quartz · PostgreSQL |
 | **Realtime & jobs** | Spring WebSocket (STOMP) for the live notification bell · Quartz for scheduled overdue sweeps |
-| **Integrations** | Twilio (SMS & WhatsApp) · SendGrid (email) · Stripe (checkout + webhooks) · Google Authenticator (TOTP MFA) |
+| **Integrations** | Twilio (SMS & WhatsApp) · SendGrid (email) · Web Push / VAPID (client devices) · Stripe (checkout + webhooks) · Google Authenticator (TOTP MFA) |
 | **Frontend** | React 18 · TypeScript · Vite · Tailwind CSS · TanStack Query v5 · React Hook Form + Zod |
 | **Security** | Bucket4j rate limiting · HSTS / CSP / X-Frame-Options headers · Audit log · BCrypt backup codes |
 | **Monitoring** | Spring Boot Actuator · custom DB health indicator · liveness + readiness probes · structured JSON logs |
@@ -103,6 +104,18 @@ npm run dev
 
 The app runs at **`http://localhost:5173`** and proxies `/api` to the backend — no CORS config needed in dev.
 
+> **`/api/actuator/health` says `DOWN`?** That's the mail health check failing because no SMTP server is configured locally. Everything else works — set the `MAIL_*` variables if you want it green.
+
+### Trying Web Push locally
+
+Browsers treat `localhost` as a secure context, so push works in a desktop browser without HTTPS:
+
+1. Log in as `admin@lumen.test`, open an unpaid invoice and copy its share link
+2. Open the link in Chrome/Edge/Firefox and click **Turn on reminders** (allow notifications)
+3. Back in the admin portal: **Notifications → Send a reminder**, pick **Push**, then **Send reminder**
+
+Without `VAPID_*` set the backend generates a temporary key pair on each restart, so devices you subscribed before a restart stop receiving pushes — just turn reminders on again. Testing on a real phone needs HTTPS (see [Production deployment](#-production-deployment)).
+
 ---
 
 ## ⚙️ Environment variables
@@ -116,6 +129,8 @@ Copy `.env.example` to `.env` and fill in what you need. Nothing is required to 
 | `MAIL_HOST` / `MAIL_USERNAME` / `MAIL_PASSWORD` / `MAIL_FROM` | SendGrid (or any SMTP) for email reminders | Optional |
 | `TWILIO_ACCOUNT_SID` / `TWILIO_AUTH_TOKEN` / `TWILIO_FROM_NUMBER` / `TWILIO_WHATSAPP_FROM` | SMS + WhatsApp delivery | Optional |
 | `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET` | Hosted checkout and webhook verification | Optional |
+| `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` | Web Push signing keys (`npx web-push generate-vapid-keys`). Unset = temporary pair per restart | Required in prod |
+| `DOMAIN` | Hostname Caddy issues the HTTPS certificate for (prod compose) | Required in prod |
 | `BASE_URL` | Public URL — used in Stripe redirect links | Optional |
 | `CORS_ORIGINS` | Allowed frontend origin(s) in non-local setups | Optional |
 | `REDIS_PASSWORD` | Redis auth (prod) | Optional |
@@ -148,7 +163,35 @@ cp .env.example .env   # fill in real values
 docker compose -f docker-compose.prod.yml up -d
 ```
 
-This starts Postgres, Redis, the Spring Boot backend, and an Nginx frontend — all on an isolated internal network. Only Nginx is exposed to the host.
+This starts Postgres, Redis, the Spring Boot backend, an Nginx frontend and Caddy. Everything sits on an isolated internal network except Caddy, the only service exposed on 80/443, which gets a Let's Encrypt certificate for `$DOMAIN` automatically. HTTPS is required for push notifications.
+
+### Cheap demo hosting (~€5/month)
+
+A small VPS (e.g. Hetzner CX22, 2 vCPU / 4 GB) runs the whole stack comfortably.
+
+1. **Server**: Ubuntu 24.04, then install Docker: `curl -fsSL https://get.docker.com | sh`
+2. **Firewall**: allow only 22, 80 and 443 (`ufw allow OpenSSH && ufw allow 80,443/tcp && ufw enable`)
+3. **Hostname**: point a domain's A record at the server, or skip buying one and use [sslip.io](https://sslip.io): `DOMAIN=203-0-113-10.sslip.io` for server IP `203.0.113.10`
+4. **Config**:
+   ```bash
+   git clone https://github.com/hyperxtend/paydar.git /opt/paydar && cd /opt/paydar
+   cp .env.example .env
+   npx web-push generate-vapid-keys   # paste into VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY (or run it locally)
+   openssl rand -base64 32            # → JWT_SECRET
+   ```
+   Fill in `DOMAIN`, `BASE_URL`/`CORS_ORIGINS` (`https://$DOMAIN`), DB/Redis passwords, and `SPRING_PROFILES_ACTIVE=seed` for demo data.
+5. **Run**: `docker compose -f docker-compose.prod.yml up -d --build`
+
+### Demo: invoice reminder → client's phone
+
+1. Log in as `admin@lumen.test`, open an unpaid invoice and **copy its share link**
+2. Open the link on the phone:
+   - **Android / desktop:** tap **Turn on reminders** and allow notifications
+   - **iPhone (iOS 16.4+):** Share → **Add to Home Screen**, open Paydar from the Home Screen, then tap **Turn on reminders**
+3. In the admin portal go to **Notifications → Send a reminder**, pick **Push** for that invoice and hit **Send reminder** 📲
+4. The phone buzzes; tapping the notification opens the invoice. The send shows up in Notification History as `SENT · 1 of 1 device`
+
+Push reminders go to every device the client enabled on *any* of their invoice links, and also fire from notification rules that include the Push channel. Dead subscriptions are pruned automatically.
 
 ### GitHub Actions deploy pipeline
 
@@ -177,30 +220,37 @@ backend/
     invoice/        Invoice service + controller
     client/         Client service + controller
     payment/        Manual payments + Stripe integration
-    notification/   Rule engine, channel senders (Email/SMS/WhatsApp/InApp)
+    notification/   Rule engine, channel senders (Email/SMS/WhatsApp/InApp/Push)
+    portal/         Public invoice page API (share-token gated) + push opt-in
     reporting/      Dashboard metrics, AR aging, CSV export
     audit/          Immutable audit log
     scheduler/      Quartz jobs — overdue detection + notification dispatch
-    config/         Security, CORS, rate limiting, WebSocket, health
+    config/         Security, CORS, rate limiting, WebSocket, health, VAPID keys
   src/main/resources/
-    db/migration/   Flyway V1–V9
+    db/migration/   Flyway V1–V12
     application.yml
 
 frontend/
+  public/           sw.js (push service worker), manifest.webmanifest, app icons
   src/
     api/            Axios clients for every backend resource
     context/        AuthContext — session, MFA challenge state
     hooks/          useInAppNotifications (STOMP WebSocket), useOnClickOutside
+    lib/            Currency formatting, Web Push helpers
     pages/          LoginPage, Dashboard, Invoices, Clients, Notifications,
-                    NotificationRules, Reports, Account, MfaSetupPage, MfaVerifyPage
-    components/     AppLayout, NotificationBell, RecordPaymentModal, InvoiceStatusBadge
+                    NotificationRules, Reports, Account, MfaSetupPage, MfaVerifyPage,
+                    PublicInvoicePage
+    components/     AppLayout, NotificationBell, RecordPaymentModal, InvoiceStatusBadge, PushOptIn
     types/          TypeScript types mirroring backend DTOs
-  nginx.conf        SPA fallback + /api proxy + security headers
+  nginx.conf        SPA fallback + /api proxy (incl. WebSockets) + security headers
   Dockerfile        Multi-stage Node → Nginx
 
+Caddyfile                   Public HTTPS entrypoint (prod) — auto Let's Encrypt for $DOMAIN
+dev.sh                      One-command local stack (datastores + API + frontend)
 docker-compose.yml          Local dev (Postgres + Redis)
-docker-compose.prod.yml     Production (all services, isolated network)
+docker-compose.prod.yml     Production (all services + Caddy, isolated network)
 .env.example                Reference for all environment variables
+postman/                    API collection, kept in sync with the backend
 .github/workflows/
   ci.yml                    Backend + frontend CI on every PR
   deploy.yml                Build → push GHCR → SSH deploy on merge to main
@@ -218,6 +268,7 @@ docker-compose.prod.yml     Production (all services, isolated network)
 | **4 — Payments** | Stripe hosted checkout + webhook auto-reconciliation, manual payment recording, balance tracking, payment history |
 | **5 — Reporting** | Live dashboard KPIs, 5-bucket AR aging, CSV export, Reports page |
 | **6 — Production-ready** | Bucket4j rate limiting, security headers, audit log, TOTP MFA (backend + frontend), Actuator health probes, multi-stage Dockerfiles, Nginx, deploy pipeline |
+| **7 — Client push** | Web Push channel (VAPID), push opt-in on the public invoice page, PWA manifest + service worker, Caddy HTTPS entrypoint |
 
 Want the play-by-play? `git log --oneline --reverse` tells the same story with receipts.
 
