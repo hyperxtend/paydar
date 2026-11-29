@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom'
 import { publicApi } from '../api/public'
 import { STATUS_LABELS, STATUS_COLOURS } from '../types/invoice'
 import { formatMoney as formatCurrency } from '../lib/currency'
+import PushOptIn from '../components/PushOptIn'
 
 function formatDate(date: string) {
   return new Intl.DateTimeFormat('en-GB', {
@@ -191,6 +192,8 @@ export default function PublicInvoicePage() {
             </div>
           )}
         </div>
+
+        {isPayable && <PushOptIn token={token!} organisationName={invoice.organisationName} />}
 
         <p className="text-center text-xs text-gray-400">
           Sent securely via Paydar
