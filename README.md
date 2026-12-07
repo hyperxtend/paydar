@@ -2,7 +2,7 @@
 
 *Send the invoice. Ping the client. Get paid.*
 
-Paydar is a full-stack invoicing system with a not-so-secret superpower: it **won't let overdue invoices go quietly into the night**. Create clients, raise invoices, and let the notification engine chase payments over email, SMS, WhatsApp and in-app alerts — so you don't have to.
+Paydar is a full-stack invoicing system with a not-so-secret superpower: it **won't let overdue invoices go quietly into the night**. Create clients, raise invoices, and let the notification engine chase payments over email, SMS, WhatsApp and push notifications — so you don't have to.
 
 ---
 
@@ -12,7 +12,7 @@ Paydar is a full-stack invoicing system with a not-so-secret superpower: it **wo
 - 🛡️ **MFA** — TOTP two-factor authentication with QR enrolment, backup codes, and step-up login
 - 👥 **Client management** — a proper address book for the people who owe you money
 - 🧾 **Invoicing** — line items, tax, discounts, statuses — full CRUD from draft to paid
-- 📣 **Multi-channel nudges** — email, SMS, WhatsApp, a live in-app bell and Web Push to the client's phone, all rule-driven
+- 📣 **Multi-channel nudges** — email, SMS, WhatsApp and Web Push to the client's phone, all rule-driven
 - 📲 **Client device push** — clients tap "Turn on reminders" on their invoice link and get lock-screen notifications (Android, desktop, and iPhone via Add to Home Screen)
 - ⏰ **Overdue detection** — a Quartz scheduler that quietly checks due dates so you don't have to
 - 💳 **Payments** — Stripe hosted checkout + webhooks, or just log a payment manually
@@ -26,7 +26,7 @@ Paydar is a full-stack invoicing system with a not-so-secret superpower: it **wo
 | | |
 |---|---|
 | **Backend** | Java 21 · Spring Boot 3 · Spring Security 6 · Spring Data JPA · Flyway · Quartz · PostgreSQL |
-| **Realtime & jobs** | Spring WebSocket (STOMP) for the live notification bell · Quartz for scheduled overdue sweeps |
+| **Jobs** | Quartz for scheduled overdue sweeps and reminders |
 | **Integrations** | Twilio (SMS & WhatsApp) · SendGrid (email) · Web Push / VAPID (client devices) · Stripe (checkout + webhooks) · Google Authenticator (TOTP MFA) |
 | **Frontend** | React 18 · TypeScript · Vite · MUI · Tailwind CSS · TanStack Query v5 · React Hook Form + Zod |
 | **Security** | Bucket4j rate limiting · HSTS / CSP / X-Frame-Options headers · Audit log · BCrypt backup codes |
@@ -226,7 +226,7 @@ backend/
     reporting/      Dashboard metrics, AR aging, CSV export
     audit/          Audit log: sign-ins, MFA and every data change (ADMIN only: GET /v1/audit-logs)
     scheduler/      Quartz jobs — overdue detection + notification dispatch
-    config/         Security, CORS, rate limiting, WebSocket, health, VAPID keys
+    config/         Security, CORS, rate limiting, timezone, health, VAPID keys
   src/main/resources/
     db/migration/   Flyway V1–V12
     application.yml
@@ -237,7 +237,7 @@ frontend/
     api/            Axios clients for every backend resource
     components/     Shared components: auth forms, layout, ui/ (Select, Spinner, FormField, …)
     context/        AuthContext — who is signed in, pending MFA step
-    hooks/          Sign-in mutations, live notifications (STOMP WebSocket), useOnClickOutside
+    hooks/          Sign-in mutations, in-app notifications, useOnClickOutside
     lib/            Query client, token storage, currency and date formatting, Web Push helpers
     pages/          One file per page; larger pages are folders with their own sub-components
     routes/         Public and protected routes, all lazy-loaded
@@ -265,7 +265,7 @@ postman/                    API collection, kept in sync with the backend
 |---|---|
 | **1 — Foundation** | Spring Boot scaffold, JWT auth, org model, Flyway migrations, Docker Compose, GitHub Actions CI |
 | **2 — Core domain** | Client + Invoice CRUD, line items, tax, status state machine, React frontend, protected routes |
-| **3 — Notifications** | Quartz overdue detection, Email/SMS/WhatsApp/In-app senders, rule engine, WebSocket bell, notification history + rules UI |
+| **3 — Notifications** | Quartz overdue detection, Email/SMS/WhatsApp senders, rule engine, notification history + rules UI |
 | **4 — Payments** | Stripe hosted checkout + webhook auto-reconciliation, manual payment recording, balance tracking, payment history |
 | **5 — Reporting** | Live dashboard KPIs, 5-bucket AR aging, CSV export, Reports page |
 | **6 — Production-ready** | Bucket4j rate limiting, security headers, audit log, TOTP MFA (backend + frontend), Actuator health probes, multi-stage Dockerfiles, Nginx, deploy pipeline |
