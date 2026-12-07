@@ -1,4 +1,5 @@
 import apiClient from './client'
+import { getAccessToken } from '../lib/tokens'
 import type { DashboardMetrics, AgingReport } from '../types/reporting'
 
 export const reportsApi = {
@@ -14,7 +15,7 @@ export const reportsApi = {
 
   downloadCsv: () => {
     // Trigger browser download — axios can't stream file downloads cleanly
-    const token = localStorage.getItem('access_token')
+    const token = getAccessToken()
     const a = document.createElement('a')
     a.href = '/api/v1/reports/invoices.csv'
     a.setAttribute('download', 'invoices.csv')

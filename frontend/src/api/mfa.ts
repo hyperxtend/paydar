@@ -1,4 +1,5 @@
 import apiClient from './client'
+import type { AuthResponse } from '../types/auth'
 
 export const mfaApi = {
   status: async (): Promise<{ mfaEnabled: boolean }> => {
@@ -20,21 +21,8 @@ export const mfaApi = {
     await apiClient.post('/mfa/disable', { code })
   },
 
-  verify: async (mfaPendingToken: string, code: string): Promise<{
-    accessToken: string
-    refreshToken: string
-    tokenType: string
-    user: {
-      id: string
-      email: string
-      firstName: string
-      lastName: string
-      role: string
-      organisationId: string
-      organisationName: string
-    }
-  }> => {
-    const res = await apiClient.post('/auth/mfa-verify', { mfaPendingToken, code })
+  verify: async (mfaPendingToken: string, code: string): Promise<AuthResponse> => {
+    const res = await apiClient.post<AuthResponse>('/auth/mfa-verify', { mfaPendingToken, code })
     return res.data
   },
 }

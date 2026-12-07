@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
+import { getAccessToken } from '../lib/tokens'
 import type { InAppNotificationPayload } from '../types/notification'
 
 // Using native WebSocket + STOMP via SockJS
@@ -22,7 +23,7 @@ export function useInAppNotifications() {
   const stompRef = useRef<unknown>(null)
 
   useEffect(() => {
-    const token = localStorage.getItem('access_token')
+    const token = getAccessToken()
     if (!token) return
 
     let active = true

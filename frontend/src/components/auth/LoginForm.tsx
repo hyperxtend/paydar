@@ -1,49 +1,35 @@
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useNavigate } from 'react-router-dom'
-import { useAuth } from '../../context/AuthContext'
-import { useState } from 'react'
 import { Alert, Box, Button, InputAdornment, TextField } from '@mui/material'
 import MailOutlineIcon from '@mui/icons-material/MailOutlined'
+import { useLogin } from '../../hooks/useAuthMutations'
 import { loginSchema, type LoginFormData } from '../../schemas/auth'
 import PasswordField from './PasswordField'
 
 export default function LoginForm() {
-  const { login } = useAuth()
-  const navigate = useNavigate()
-  const [serverError, setServerError] = useState('')
+  const { mutate: login, isPending, isError } = useLogin()
 
   const {
     register,
     handleSubmit,
-    formState: { errors, isSubmitting },
+    formState: { errors },
   } = useForm<LoginFormData>({ resolver: zodResolver(loginSchema) })
 
   const { ref: emailRef, ...emailField } = register('email')
   const { ref: passwordRef, ...passwordField } = register('password')
 
-  const onSubmit = async (data: LoginFormData) => {
-    setServerError('')
-    try {
-      const { mfaRequired } = await login(data)
-      navigate(mfaRequired ? '/mfa-verify' : '/dashboard')
-    } catch {
-      setServerError('Invalid email or password. Please try again.')
-    }
-  }
-
   return (
     <>
-      {serverError && (
+      {isError && (
         <Alert severity="error" sx={{ mt: 3 }}>
-          {serverError}
+          Invalid email or password. Please try again.
         </Alert>
       )}
 
       <Box
         component="form"
         noValidate
-        onSubmit={handleSubmit(onSubmit)}
+        onSubmit={handleSubmit((data) => login(data))}
         sx={{ mt: 3.5, display: 'flex', flexDirection: 'column', gap: 3 }}
       >
         <TextField
@@ -84,10 +70,10 @@ export default function LoginForm() {
           variant="contained"
           size="large"
           fullWidth
-          disabled={isSubmitting}
+          disabled={isPending}
           sx={{ mt: 1, py: 1.4, borderRadius: '12px', fontSize: '0.975rem' }}
         >
-          {isSubmitting ? 'Signing in…' : 'Login'}
+          {isPending ? 'Signing in…' : 'Login'}
         </Button>
       </Box>
     </>
