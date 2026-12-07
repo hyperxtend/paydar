@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { reportsApi } from '../api/reports'
 import type { AgingRow } from '../types/reporting'
+import Spinner from '../components/ui/Spinner'
 import { formatMoney as fmt } from '../lib/currency'
 
 function agingColour(days: number) {
@@ -100,9 +101,7 @@ export default function ReportsPage() {
       </div>
 
       {isLoading || !aging ? (
-        <div className="flex items-center justify-center h-48">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-brand-600" />
-        </div>
+        <Spinner className="h-48" />
       ) : (
         <>
           {/* Aging buckets */}

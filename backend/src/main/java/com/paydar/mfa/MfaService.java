@@ -1,5 +1,7 @@
 package com.paydar.mfa;
 
+import com.paydar.audit.AuditAction;
+import com.paydar.audit.AuditService;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.zxing.BarcodeFormat;
@@ -22,7 +24,6 @@ import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
-import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -36,6 +37,7 @@ public class MfaService {
     private final UserRepository  userRepository;
     private final PasswordEncoder passwordEncoder;
     private final ObjectMapper    objectMapper;
+    private final AuditService    auditService;
     private final GoogleAuthenticator googleAuth = new GoogleAuthenticator();
 
     // ── Enrol ─────────────────────────────────────────────────────────────
@@ -79,6 +81,7 @@ public class MfaService {
         user.setMfaEnabled(true);
         user.setMfaBackupCodes(toJson(hashedCodes));
         userRepository.save(user);
+        auditService.record(user, AuditAction.MFA_ENABLED, "User", user.getId(), null);
 
         return plainCodes; // shown ONCE — user must save these
     }
@@ -116,6 +119,7 @@ public class MfaService {
         user.setMfaSecret(null);
         user.setMfaBackupCodes(null);
         userRepository.save(user);
+        auditService.record(user, AuditAction.MFA_DISABLED, "User", user.getId(), null);
     }
 
     // ── Private helpers ───────────────────────────────────────────────────
@@ -140,9 +144,8 @@ public class MfaService {
         SecureRandom rng   = new SecureRandom();
         List<String> codes = new ArrayList<>(BACKUP_CODE_COUNT);
         for (int i = 0; i < BACKUP_CODE_COUNT; i++) {
-            // 8-char alphanumeric code
-            codes.add(Long.toHexString(rng.nextLong() & 0xFFFFFFFFL).toUpperCase()
-                    .substring(0, 8));
+            // 8 hex characters, zero-padded so small values keep their full length
+            codes.add(String.format("%08X", rng.nextInt()));
         }
         return codes;
     }

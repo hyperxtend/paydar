@@ -1,5 +1,8 @@
 package com.paydar.notification;
 
+import com.paydar.audit.AuditAction;
+import com.paydar.audit.AuditService;
+import com.paydar.domain.user.User;
 import com.paydar.domain.invoice.Invoice;
 import com.paydar.domain.invoice.InvoiceRepository;
 import com.paydar.domain.invoice.InvoiceStatus;
@@ -9,6 +12,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -25,16 +29,22 @@ public class NotificationService {
     private final NotificationRuleRepository ruleRepository;
     private final NotificationRepository notificationRepository;
     private final Map<NotificationChannel, NotificationSender> senders;
+    private final AuditService auditService;
+    private final Clock clock;
 
     public NotificationService(
             InvoiceRepository invoiceRepository,
             NotificationRuleRepository ruleRepository,
             NotificationRepository notificationRepository,
-            List<NotificationSender> senderList
+            List<NotificationSender> senderList,
+            AuditService auditService,
+            Clock clock
     ) {
         this.invoiceRepository      = invoiceRepository;
         this.ruleRepository         = ruleRepository;
         this.notificationRepository = notificationRepository;
+        this.auditService           = auditService;
+        this.clock                  = clock;
         this.senders = senderList.stream()
                 .collect(Collectors.toMap(NotificationSender::channel, Function.identity()));
     }
@@ -43,7 +53,7 @@ public class NotificationService {
 
     @Transactional
     public void detectAndMarkOverdue() {
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(clock);
         List<Invoice> overdue = invoiceRepository.findAll().stream()
                 .filter(i -> (i.getStatus() == InvoiceStatus.SENT
                         || i.getStatus() == InvoiceStatus.PARTIALLY_PAID)
@@ -51,8 +61,11 @@ public class NotificationService {
                 .toList();
 
         for (Invoice invoice : overdue) {
+            InvoiceStatus oldStatus = invoice.getStatus();
             invoice.transitionTo(InvoiceStatus.OVERDUE);
             invoiceRepository.save(invoice);
+            auditService.recordSystem(invoice.getOrganisation().getId(), AuditAction.INVOICE_STATUS_CHANGED,
+                    "Invoice", invoice.getId(), "%s: %s → OVERDUE".formatted(invoice.getNumber(), oldStatus));
             log.info("Marked invoice {} as OVERDUE", invoice.getNumber());
         }
 
@@ -63,7 +76,7 @@ public class NotificationService {
 
     @Transactional
     public void dispatchScheduledNotifications() {
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(clock);
 
         // Get all active rules across all orgs
         List<NotificationRule> allRules = ruleRepository.findAll().stream()
@@ -93,9 +106,8 @@ public class NotificationService {
     // ── Manual ping ────────────────────────────────────────────────────────
 
     @Transactional
-    public void sendManualNotification(UUID invoiceId, UUID orgId, NotificationChannel channel) {
-        Invoice invoice = invoiceRepository.findByIdAndOrganisationId(invoiceId, orgId)
-                .orElseThrow(() -> new IllegalArgumentException("Invoice not found: " + invoiceId));
+    public void sendManualNotification(UUID invoiceId, NotificationChannel channel, User actor) {
+        Invoice invoice = getOwnedInvoice(invoiceId, actor.getOrganisation().getId());
 
         Notification notification = Notification.builder()
                 .invoice(invoice)
@@ -106,6 +118,8 @@ public class NotificationService {
 
         notificationRepository.save(notification);
         dispatch(notification);
+        auditService.record(actor, AuditAction.REMINDER_SENT, "Invoice", invoiceId,
+                "%s via %s: %s".formatted(invoice.getNumber(), channel, notification.getStatus()));
     }
 
     // ── History ────────────────────────────────────────────────────────────
@@ -114,17 +128,25 @@ public class NotificationService {
         return notificationRepository.findAllByOrganisationIdOrderByCreatedAtDesc(orgId);
     }
 
-    public List<Notification> findByInvoice(UUID invoiceId) {
+    public List<Notification> findByInvoice(UUID invoiceId, UUID orgId) {
+        getOwnedInvoice(invoiceId, orgId);
         return notificationRepository.findAllByInvoiceIdOrderByCreatedAtDesc(invoiceId);
     }
 
     // ── Internals ──────────────────────────────────────────────────────────
 
+    private Invoice getOwnedInvoice(UUID invoiceId, UUID orgId) {
+        return invoiceRepository.findByIdAndOrganisationId(invoiceId, orgId)
+                .orElseThrow(() -> new IllegalArgumentException("Invoice not found: " + invoiceId));
+    }
+
     private void queueAndDispatch(Invoice invoice, NotificationRule rule,
                                    NotificationChannel channel, LocalDate today) {
         // Deduplication: skip if already sent today for this invoice+rule+channel
-        if (notificationRepository.existsForInvoiceRuleChannelOnDate(
-                invoice.getId(), rule.getId(), channel, today)) {
+        Instant startOfDay = today.atStartOfDay(clock.getZone()).toInstant();
+        Instant endOfDay   = today.plusDays(1).atStartOfDay(clock.getZone()).toInstant();
+        if (notificationRepository.existsForInvoiceRuleChannelBetween(
+                invoice.getId(), rule.getId(), channel, startOfDay, endOfDay)) {
             log.debug("Skipping duplicate notification for invoice {} rule {} channel {}",
                     invoice.getNumber(), rule.getName(), channel);
             return;

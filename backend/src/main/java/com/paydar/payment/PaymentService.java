@@ -1,5 +1,8 @@
 package com.paydar.payment;
 
+import com.paydar.audit.AuditAction;
+import com.paydar.audit.AuditService;
+import com.paydar.common.Money;
 import com.paydar.domain.invoice.Invoice;
 import com.paydar.domain.invoice.InvoiceRepository;
 import com.paydar.domain.invoice.InvoiceStatus;
@@ -28,6 +31,7 @@ public class PaymentService {
 
     private final PaymentRepository paymentRepository;
     private final InvoiceRepository invoiceRepository;
+    private final AuditService auditService;
 
     @Value("${app.stripe.secret-key:}")
     private String stripeSecretKey;
@@ -55,11 +59,14 @@ public class PaymentService {
 
         invoice.applyPayment(req.amount());
         invoiceRepository.save(invoice);
-        return PaymentResponse.from(paymentRepository.save(payment));
+        paymentRepository.save(payment);
+        auditService.record(actor, AuditAction.PAYMENT_RECORDED, "Payment", payment.getId(), describe(payment));
+        return PaymentResponse.from(payment);
     }
 
     @Transactional(readOnly = true)
-    public List<PaymentResponse> findByInvoice(UUID invoiceId) {
+    public List<PaymentResponse> findByInvoice(UUID invoiceId, UUID orgId) {
+        getOwnedInvoice(invoiceId, orgId);
         return paymentRepository.findByInvoiceIdOrderByPaidAtDesc(invoiceId)
                 .stream().map(PaymentResponse::from).toList();
     }
@@ -164,6 +171,8 @@ public class PaymentService {
             invoice.setStripePaymentIntentId(session.getPaymentIntent());
             invoiceRepository.save(invoice);
             paymentRepository.save(payment);
+            auditService.recordSystem(invoice.getOrganisation().getId(), AuditAction.PAYMENT_RECORDED,
+                    "Payment", payment.getId(), describe(payment));
             log.info("Stripe payment recorded for invoice {}: {}", invoiceId, amount);
         });
     }
@@ -173,6 +182,11 @@ public class PaymentService {
     private Invoice getOwnedInvoice(UUID invoiceId, UUID orgId) {
         return invoiceRepository.findByIdAndOrganisationId(invoiceId, orgId)
                 .orElseThrow(() -> new IllegalArgumentException("Invoice not found: " + invoiceId));
+    }
+
+    private String describe(Payment payment) {
+        return "%s: %s via %s".formatted(payment.getInvoice().getNumber(),
+                Money.format(payment.getAmount(), payment.getCurrency()), payment.getPaymentMethod());
     }
 
     private void validatePayable(Invoice invoice) {

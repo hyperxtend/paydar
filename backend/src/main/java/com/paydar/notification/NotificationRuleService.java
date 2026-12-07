@@ -1,5 +1,7 @@
 package com.paydar.notification;
 
+import com.paydar.audit.AuditAction;
+import com.paydar.audit.AuditService;
 import com.paydar.domain.notification.NotificationRule;
 import com.paydar.domain.notification.NotificationRuleRepository;
 import com.paydar.domain.user.User;
@@ -17,6 +19,7 @@ import java.util.UUID;
 public class NotificationRuleService {
 
     private final NotificationRuleRepository ruleRepository;
+    private final AuditService auditService;
 
     public List<NotificationRuleResponse> findAll(User currentUser) {
         return ruleRepository
@@ -35,7 +38,9 @@ public class NotificationRuleService {
                 .channels(request.channels())
                 .active(request.active() != null ? request.active() : true)
                 .build();
-        return NotificationRuleResponse.from(ruleRepository.save(rule));
+        ruleRepository.save(rule);
+        auditService.record(currentUser, AuditAction.NOTIFICATION_RULE_CREATED, "NotificationRule", rule.getId(), rule.getName());
+        return NotificationRuleResponse.from(rule);
     }
 
     @Transactional
@@ -46,12 +51,15 @@ public class NotificationRuleService {
         rule.getChannels().clear();
         rule.getChannels().addAll(request.channels());
         if (request.active() != null) rule.setActive(request.active());
+        auditService.record(currentUser, AuditAction.NOTIFICATION_RULE_UPDATED, "NotificationRule", id, rule.getName());
         return NotificationRuleResponse.from(ruleRepository.save(rule));
     }
 
     @Transactional
     public void delete(UUID id, User currentUser) {
-        ruleRepository.delete(getOwned(id, currentUser));
+        NotificationRule rule = getOwned(id, currentUser);
+        ruleRepository.delete(rule);
+        auditService.record(currentUser, AuditAction.NOTIFICATION_RULE_DELETED, "NotificationRule", id, rule.getName());
     }
 
     private NotificationRule getOwned(UUID id, User currentUser) {

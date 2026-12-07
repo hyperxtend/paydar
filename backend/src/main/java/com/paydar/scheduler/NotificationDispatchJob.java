@@ -8,7 +8,7 @@ import org.quartz.JobExecutionContext;
 import org.springframework.stereotype.Component;
 
 /**
- * Runs daily at 08:00 UTC (after OverdueDetectionJob).
+ * Runs daily at 08:00 in the business timezone (after OverdueDetectionJob).
  * Evaluates all active notification rules and dispatches any due reminders.
  */
 @Component

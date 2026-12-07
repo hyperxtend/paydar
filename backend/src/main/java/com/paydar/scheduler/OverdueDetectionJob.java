@@ -8,7 +8,7 @@ import org.quartz.JobExecutionContext;
 import org.springframework.stereotype.Component;
 
 /**
- * Runs nightly at 00:05 UTC.
+ * Runs nightly at 00:05 in the business timezone.
  * Finds all SENT/PARTIALLY_PAID invoices past their due date and marks them OVERDUE.
  */
 @Component

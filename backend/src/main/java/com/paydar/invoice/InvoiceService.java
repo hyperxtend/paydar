@@ -1,5 +1,7 @@
 package com.paydar.invoice;
 
+import com.paydar.audit.AuditAction;
+import com.paydar.audit.AuditService;
 import com.paydar.domain.client.Client;
 import com.paydar.domain.client.ClientRepository;
 import com.paydar.domain.invoice.*;
@@ -21,6 +23,7 @@ public class InvoiceService {
 
     private final InvoiceRepository invoiceRepository;
     private final ClientRepository clientRepository;
+    private final AuditService auditService;
 
     // ── Queries ────────────────────────────────────────────────────────────
 
@@ -65,7 +68,9 @@ public class InvoiceService {
         invoice.getItems().addAll(items);
         recalculateTotals(invoice);
 
-        return InvoiceResponse.from(invoiceRepository.save(invoice));
+        invoiceRepository.save(invoice);
+        auditService.record(currentUser, AuditAction.INVOICE_CREATED, "Invoice", invoice.getId(), number);
+        return InvoiceResponse.from(invoice);
     }
 
     // ── Update ─────────────────────────────────────────────────────────────
@@ -93,6 +98,7 @@ public class InvoiceService {
         }
 
         recalculateTotals(invoice);
+        auditService.record(currentUser, AuditAction.INVOICE_UPDATED, "Invoice", id, invoice.getNumber());
         return InvoiceResponse.from(invoiceRepository.save(invoice));
     }
 
@@ -101,7 +107,10 @@ public class InvoiceService {
     @Transactional
     public InvoiceResponse updateStatus(UUID id, InvoiceStatus newStatus, User currentUser) {
         Invoice invoice = getOwnedInvoice(id, currentUser);
+        InvoiceStatus oldStatus = invoice.getStatus();
         invoice.transitionTo(newStatus);
+        auditService.record(currentUser, AuditAction.INVOICE_STATUS_CHANGED, "Invoice", id,
+                "%s: %s → %s".formatted(invoice.getNumber(), oldStatus, newStatus));
         return InvoiceResponse.from(invoiceRepository.save(invoice));
     }
 
@@ -114,6 +123,7 @@ public class InvoiceService {
             throw new IllegalStateException("Only DRAFT invoices can be deleted");
         }
         invoiceRepository.delete(invoice);
+        auditService.record(currentUser, AuditAction.INVOICE_DELETED, "Invoice", id, invoice.getNumber());
     }
 
     // ── Helpers ────────────────────────────────────────────────────────────

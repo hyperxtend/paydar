@@ -1,83 +1,76 @@
-import { createContext, useContext, useState, useEffect, ReactNode } from 'react'
+import { createContext, useContext, useState, ReactNode } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { authApi } from '../api/auth'
-import type { UserResponse, LoginRequest, RegisterRequest } from '../types/auth'
-
-export interface MfaChallenge {
-  mfaPendingToken: string
-}
+import { clearTokens, getAccessToken, saveTokens } from '../lib/tokens'
+import type { AuthResponse, UserResponse } from '../types/auth'
 
 interface AuthContextType {
-  user:          UserResponse | null
-  isLoading:     boolean
-  mfaChallenge:  MfaChallenge | null   // set when login requires MFA step-up
-  login:         (data: LoginRequest) => Promise<{ mfaRequired: boolean }>
-  completeMfa:   (user: UserResponse, accessToken: string, refreshToken: string) => void
-  register:      (data: RegisterRequest) => Promise<void>
-  logout:        () => void
+  user:            UserResponse | null
+  canEdit:         boolean         // false for VIEWER, who is read-only (the backend enforces it)
+  isLoading:       boolean
+  mfaPendingToken: string | null   // set when login still needs the MFA step
+  startSession:    (auth: AuthResponse) => void
+  requireMfa:      (pendingToken: string) => void
+  logout:          () => void
 }
+
+const SESSION_KEY = ['session']
 
 const AuthContext = createContext<AuthContextType | null>(null)
 
+/** Holds who is signed in. The sign-in requests themselves live in hooks/useAuthMutations. */
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser]               = useState<UserResponse | null>(null)
-  const [isLoading, setIsLoading]     = useState(true)
-  const [mfaChallenge, setMfaChallenge] = useState<MfaChallenge | null>(null)
+  const queryClient = useQueryClient()
+  const [hasSession, setHasSession]           = useState(() => !!getAccessToken())
+  const [mfaPendingToken, setMfaPendingToken] = useState<string | null>(null)
 
-  // Restore session on mount
-  useEffect(() => {
-    const token = localStorage.getItem('access_token')
-    if (token) {
-      authApi.getMe()
-        .then(setUser)
-        .catch(() => {
-          localStorage.removeItem('access_token')
-          localStorage.removeItem('refresh_token')
-        })
-        .finally(() => setIsLoading(false))
-    } else {
-      setIsLoading(false)
-    }
-  }, [])
+  // Restores the session after a page reload; sign-in fills this cache entry directly
+  const { data, isLoading } = useQuery({
+    queryKey: SESSION_KEY,
+    queryFn: async () => {
+      try {
+        return await authApi.getMe()
+      } catch (error) {
+        clearTokens()
+        throw error
+      }
+    },
+    enabled: hasSession,
+    staleTime: Infinity,
+    gcTime: Infinity,
+    retry: false,
+  })
 
-  const login = async (data: LoginRequest): Promise<{ mfaRequired: boolean }> => {
-    const response = await authApi.login(data)
-
-    if (response.mfaRequired && response.mfaPendingToken) {
-      // Store the pending token so MfaVerifyPage can use it
-      setMfaChallenge({ mfaPendingToken: response.mfaPendingToken })
-      return { mfaRequired: true }
-    }
-
-    localStorage.setItem('access_token',  response.accessToken!)
-    localStorage.setItem('refresh_token', response.refreshToken!)
-    setUser(response.user!)
-    return { mfaRequired: false }
-  }
-
-  /** Called by MfaVerifyPage after a successful /auth/mfa-verify. */
-  const completeMfa = (user: UserResponse, accessToken: string, refreshToken: string) => {
-    localStorage.setItem('access_token',  accessToken)
-    localStorage.setItem('refresh_token', refreshToken)
-    setMfaChallenge(null)
-    setUser(user)
-  }
-
-  const register = async (data: RegisterRequest) => {
-    const response = await authApi.register(data)
-    localStorage.setItem('access_token',  response.accessToken!)
-    localStorage.setItem('refresh_token', response.refreshToken!)
-    setUser(response.user!)
+  const startSession = ({ accessToken, refreshToken, user }: AuthResponse) => {
+    if (!accessToken || !refreshToken || !user) throw new Error('Sign-in response is missing the session')
+    saveTokens(accessToken, refreshToken)
+    queryClient.setQueryData(SESSION_KEY, user)
+    setMfaPendingToken(null)
+    setHasSession(true)
   }
 
   const logout = () => {
-    localStorage.removeItem('access_token')
-    localStorage.removeItem('refresh_token')
-    setMfaChallenge(null)
-    setUser(null)
+    clearTokens()
+    setMfaPendingToken(null)
+    setHasSession(false)
+    // Drop everything cached so the next person to sign in never sees this account's data
+    queryClient.clear()
   }
 
+  const user = hasSession ? data ?? null : null
+
   return (
-    <AuthContext.Provider value={{ user, isLoading, mfaChallenge, login, completeMfa, register, logout }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        canEdit: !!user && user.role !== 'VIEWER',
+        isLoading,
+        mfaPendingToken,
+        startSession,
+        requireMfa: setMfaPendingToken,
+        logout,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   )

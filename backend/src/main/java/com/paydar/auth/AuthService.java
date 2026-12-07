@@ -1,5 +1,7 @@
 package com.paydar.auth;
 
+import com.paydar.audit.AuditAction;
+import com.paydar.audit.AuditService;
 import com.paydar.auth.dto.AuthResponse;
 import com.paydar.auth.dto.LoginRequest;
 import com.paydar.auth.dto.RegisterRequest;
@@ -15,9 +17,12 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -29,6 +34,7 @@ public class AuthService {
     private final JwtService              jwtService;
     private final AuthenticationManager   authenticationManager;
     private final MfaService              mfaService;
+    private final AuditService            auditService;
 
     /**
      * Register the first user for a new organisation.
@@ -57,6 +63,7 @@ public class AuthService {
                         .build()
         );
 
+        auditService.record(user, AuditAction.ACCOUNT_REGISTERED, "User", user.getId(), organisation.getName());
         return buildAuthResponse(user);
     }
 
@@ -66,9 +73,14 @@ public class AuthService {
      * The client must then call verifyMfa() to receive the real tokens.
      */
     public AuthResponse login(LoginRequest request) {
-        authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(request.email(), request.password())
-        );
+        try {
+            authenticationManager.authenticate(
+                    new UsernamePasswordAuthenticationToken(request.email(), request.password())
+            );
+        } catch (AuthenticationException e) {
+            auditService.recordFailedLogin(request.email(), organisationIdOf(request.email()), e.getMessage());
+            throw e;
+        }
 
         User user = userRepository.findByEmail(request.email())
                 .orElseThrow(() -> new IllegalStateException("User not found after authentication"));
@@ -79,6 +91,7 @@ public class AuthService {
             return AuthResponse.mfaChallenge(pendingToken);
         }
 
+        auditService.record(user, AuditAction.LOGIN_SUCCESS, "User", user.getId(), "Password");
         return buildAuthResponse(user);
     }
 
@@ -95,10 +108,16 @@ public class AuthService {
                 .orElseThrow(() -> new BadCredentialsException("User not found."));
 
         if (!mfaService.verify(user, totpCode)) {
+            auditService.recordFailedLogin(email, user.getOrganisation().getId(), "Invalid MFA code");
             throw new BadCredentialsException("Invalid MFA code.");
         }
 
+        auditService.record(user, AuditAction.LOGIN_SUCCESS, "User", user.getId(), "Password and MFA code");
         return buildAuthResponse(user);
+    }
+
+    private UUID organisationIdOf(String email) {
+        return userRepository.findByEmail(email).map(user -> user.getOrganisation().getId()).orElse(null);
     }
 
     private AuthResponse buildAuthResponse(User user) {

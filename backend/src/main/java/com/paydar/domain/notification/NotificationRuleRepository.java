@@ -10,8 +10,6 @@ import java.util.UUID;
 @Repository
 public interface NotificationRuleRepository extends JpaRepository<NotificationRule, UUID> {
 
-    List<NotificationRule> findAllByOrganisationIdAndActiveTrue(UUID organisationId);
-
     List<NotificationRule> findAllByOrganisationId(UUID organisationId);
 
     Optional<NotificationRule> findByIdAndOrganisationId(UUID id, UUID organisationId);

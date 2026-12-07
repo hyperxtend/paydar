@@ -1,24 +1,15 @@
 import { Controller, useForm } from 'react-hook-form'
-import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { paymentsApi } from '../api/payments'
 import { PAYMENT_METHOD_LABELS } from '../types/payment'
 import type { PaymentMethod } from '../types/payment'
+import FormField from './ui/FormField'
 import Select from './ui/Select'
 import { currencySymbol, formatMoney } from '../lib/currency'
+import { paymentSchema, type PaymentFormData } from '../schemas/payment'
 
 const METHODS: PaymentMethod[] = ['BANK_TRANSFER', 'CARD', 'CASH', 'CHEQUE', 'OTHER']
-
-const schema = z.object({
-  amount:        z.coerce.number().positive('Amount must be positive'),
-  paymentMethod: z.string().min(1),
-  reference:     z.string().optional(),
-  notes:         z.string().optional(),
-  paidAt:        z.string().optional(),
-})
-
-type FormValues = z.infer<typeof schema>
 
 interface Props {
   invoiceId:  string
@@ -30,8 +21,8 @@ interface Props {
 export function RecordPaymentModal({ invoiceId, balanceDue, currency, onClose }: Props) {
   const queryClient = useQueryClient()
 
-  const { register, control, handleSubmit, formState: { errors } } = useForm<FormValues>({
-    resolver: zodResolver(schema),
+  const { register, control, handleSubmit, formState: { errors } } = useForm<PaymentFormData>({
+    resolver: zodResolver(paymentSchema),
     defaultValues: {
       amount: balanceDue,
       paymentMethod: 'BANK_TRANSFER',
@@ -39,7 +30,7 @@ export function RecordPaymentModal({ invoiceId, balanceDue, currency, onClose }:
   })
 
   const { mutate, isPending } = useMutation({
-    mutationFn: (data: FormValues) =>
+    mutationFn: (data: PaymentFormData) =>
       paymentsApi.record(invoiceId, {
         amount:        data.amount,
         paymentMethod: data.paymentMethod as PaymentMethod,
@@ -67,25 +58,19 @@ export function RecordPaymentModal({ invoiceId, balanceDue, currency, onClose }:
         </div>
 
         <form onSubmit={handleSubmit((d) => mutate(d))} className="px-6 py-5 space-y-4">
-          {/* Amount */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Amount ({currencySymbol(currency)})
-            </label>
+          <FormField label={`Amount (${currencySymbol(currency)})`} htmlFor="amount" error={errors.amount?.message}>
             <input
               {...register('amount')}
+              id="amount"
               type="number"
               inputMode="decimal"
               step="0.01"
               min="0.01"
               className="w-full field px-3 py-2 text-sm"
             />
-            {errors.amount && <p className="mt-1 text-xs text-red-500">{errors.amount.message}</p>}
-          </div>
+          </FormField>
 
-          {/* Payment method */}
-          <div>
-            <label htmlFor="paymentMethod" className="block text-sm font-medium text-gray-700 mb-1">Payment method</label>
+          <FormField label="Payment method" htmlFor="paymentMethod">
             <Controller
               control={control}
               name="paymentMethod"
@@ -99,43 +84,34 @@ export function RecordPaymentModal({ invoiceId, balanceDue, currency, onClose }:
                 />
               )}
             />
-          </div>
+          </FormField>
 
-          {/* Reference */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Reference <span className="text-gray-400 font-normal">(optional)</span>
-            </label>
+          <FormField label="Reference" hint="optional" htmlFor="reference">
             <input
               {...register('reference')}
+              id="reference"
               placeholder="e.g. bank ref, cheque number"
               className="w-full field px-3 py-2 text-sm"
             />
-          </div>
+          </FormField>
 
-          {/* Payment date */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Payment date <span className="text-gray-400 font-normal">(defaults to today)</span>
-            </label>
+          <FormField label="Payment date" hint="defaults to today" htmlFor="paidAt">
             <input
               {...register('paidAt')}
+              id="paidAt"
               type="datetime-local"
               className="w-full field px-3 py-2 text-sm"
             />
-          </div>
+          </FormField>
 
-          {/* Notes */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Notes <span className="text-gray-400 font-normal">(optional)</span>
-            </label>
+          <FormField label="Notes" hint="optional" htmlFor="paymentNotes">
             <textarea
               {...register('notes')}
+              id="paymentNotes"
               rows={2}
               className="w-full field px-3 py-2 text-sm resize-none"
             />
-          </div>
+          </FormField>
 
           <div className="flex justify-end gap-3 pt-2">
             <button

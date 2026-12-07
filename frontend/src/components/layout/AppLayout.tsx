@@ -2,6 +2,7 @@ import { Suspense, useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { NotificationBell } from '../NotificationBell'
+import Spinner from '../ui/Spinner'
 
 // Heroicons (outline) path data
 const navItems = [
@@ -128,7 +129,7 @@ export default function AppLayout() {
         </header>
 
         <main className="max-w-6xl mx-auto px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-          <Suspense fallback={null}>
+          <Suspense fallback={<Spinner className="h-64" />}>
             <Outlet />
           </Suspense>
         </main>

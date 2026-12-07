@@ -1,6 +1,6 @@
 export const DEFAULT_CURRENCY = 'ZAR'
 
-export interface CurrencyInfo {
+interface CurrencyInfo {
   code: string
   name: string
   symbol: string

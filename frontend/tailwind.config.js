@@ -37,7 +37,6 @@ export default {
       },
       fontFamily: {
         sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Text"', 'Inter', '"Segoe UI"', 'system-ui', 'sans-serif'],
-        display: ['Redaction', 'Georgia', '"Times New Roman"', 'serif'],
       },
       borderRadius: {
         lg:    '0.75rem',

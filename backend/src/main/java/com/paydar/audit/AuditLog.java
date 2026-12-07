@@ -8,9 +8,8 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * Immutable audit trail — records security-sensitive events.
- * Written on: login (success/failure), register, password change,
- *             MFA enroll/verify, invoice status transitions, payment recording.
+ * One entry in the audit trail. Never updated after it is written: there are no setters,
+ * and nothing in the app edits or deletes entries. See AuditAction for what is recorded.
  */
 @Entity
 @Table(name = "audit_logs",
@@ -38,8 +37,9 @@ public class AuditLog {
     @Column(name = "actor_email", length = 255)
     private String actorEmail;
 
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 100)
-    private String action;          // e.g. LOGIN_SUCCESS, INVOICE_VOIDED
+    private AuditAction action;
 
     @Column(name = "resource_type", length = 100)
     private String resourceType;    // e.g. Invoice, Payment
@@ -48,7 +48,7 @@ public class AuditLog {
     private String resourceId;
 
     @Column(columnDefinition = "TEXT")
-    private String detail;          // JSON or human-readable context
+    private String detail;          // human-readable context
 
     @Column(name = "ip_address", length = 45)
     private String ipAddress;

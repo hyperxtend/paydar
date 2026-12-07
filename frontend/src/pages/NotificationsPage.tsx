@@ -5,12 +5,12 @@ import { notificationsApi } from '../api/notifications'
 import { invoicesApi } from '../api/invoices'
 import InvoiceStatusBadge from '../components/InvoiceStatusBadge'
 import Select from '../components/ui/Select'
-import { CHANNEL_LABELS, STATUS_COLOURS } from '../types/notification'
+import Spinner from '../components/ui/Spinner'
+import { useAuth } from '../context/AuthContext'
+import { CHANNELS, CHANNEL_LABELS, STATUS_COLOURS } from '../types/notification'
 import type { NotificationChannel, NotificationRecord } from '../types/notification'
 import type { InvoiceStatus, InvoiceSummary } from '../types/invoice'
 import { formatMoney } from '../lib/currency'
-
-const CHANNELS: NotificationChannel[] = ['EMAIL', 'SMS', 'WHATSAPP', 'PUSH', 'IN_APP']
 
 function StatusBadge({ status }: { status: NotificationRecord['status'] }) {
   return (
@@ -111,6 +111,7 @@ function ReminderRow({ invoice }: { invoice: InvoiceSummary }) {
 }
 
 export default function NotificationsPage() {
+  const { canEdit } = useAuth()
   const navigate = useNavigate()
   const [showAll, setShowAll] = useState(false)
 
@@ -131,11 +132,7 @@ export default function NotificationsPage() {
   const shown = showAll ? outstanding : outstanding.slice(0, PREVIEW_COUNT)
 
   if (isLoading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-brand-600" />
-      </div>
-    )
+    return <Spinner className="h-64" />
   }
 
   return (
@@ -148,7 +145,7 @@ export default function NotificationsPage() {
       </div>
 
       {/* Manual ping panel */}
-      {outstanding.length > 0 && (
+      {canEdit && outstanding.length > 0 && (
         <div className="card px-4 pt-4 pb-1">
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="text-base font-semibold text-gray-900">Send a reminder</h2>

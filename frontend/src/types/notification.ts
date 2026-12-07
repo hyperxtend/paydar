@@ -35,6 +35,9 @@ export interface InAppNotificationPayload {
   message:        string
 }
 
+// Display order for channel pickers
+export const CHANNELS: NotificationChannel[] = ['EMAIL', 'SMS', 'WHATSAPP', 'PUSH', 'IN_APP']
+
 export const CHANNEL_LABELS: Record<NotificationChannel, string> = {
   EMAIL:    'Email',
   SMS:      'SMS',

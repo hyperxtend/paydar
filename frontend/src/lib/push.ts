@@ -1,6 +1,6 @@
 /** Browser-side helpers for Web Push opt-in on the client portal. */
 
-export type PushSupport =
+type PushSupport =
   | 'supported'
   | 'ios-needs-install' // iPhone/iPad in Safari: push only works from a Home Screen app
   | 'insecure'          // push needs HTTPS (or localhost)
@@ -23,7 +23,7 @@ export function pushSupport(): PushSupport {
   return hasApis ? 'supported' : 'unsupported'
 }
 
-export async function registerServiceWorker() {
+async function registerServiceWorker() {
   await navigator.serviceWorker.register('/sw.js', { scope: '/' })
   return navigator.serviceWorker.ready
 }

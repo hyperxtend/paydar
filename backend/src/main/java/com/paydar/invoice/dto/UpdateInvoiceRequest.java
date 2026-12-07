@@ -1,7 +1,6 @@
 package com.paydar.invoice.dto;
 
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotEmpty;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;

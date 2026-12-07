@@ -1,22 +1,17 @@
 import { createTheme } from '@mui/material/styles'
 
 export const colors = {
-  black: '#000000',
   darkBlue: '#002D62',
   midnight: '#001A3D',
   slateBlue: '#4A5D7A',
   lipstick: '#B80047',
   lipstickDark: '#8A0035',
-  confetti: '#DFE966',
   white: '#FFFFFF',
   // Neutrals for fields, borders and icons
   border: '#D9DEE7',
   borderHover: '#B8C1D1',
   icon: '#8A96A8',
 }
-
-// Brand display face for headings (@font-face in index.css)
-export const displayFont = '"Redaction", Georgia, "Times New Roman", serif'
 
 const theme = createTheme({
   palette: {

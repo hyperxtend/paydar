@@ -33,7 +33,7 @@ public class NotificationHistoryController {
             @PathVariable UUID invoiceId,
             @AuthenticationPrincipal User user) {
         return ResponseEntity.ok(
-                notificationService.findByInvoice(invoiceId)
+                notificationService.findByInvoice(invoiceId, user.getOrganisation().getId())
                         .stream().map(NotificationResponse::from).toList()
         );
     }
@@ -44,7 +44,7 @@ public class NotificationHistoryController {
             @PathVariable UUID invoiceId,
             @RequestParam NotificationChannel channel,
             @AuthenticationPrincipal User user) {
-        notificationService.sendManualNotification(invoiceId, user.getOrganisation().getId(), channel);
+        notificationService.sendManualNotification(invoiceId, channel, user);
         return ResponseEntity.accepted().build();
     }
 }

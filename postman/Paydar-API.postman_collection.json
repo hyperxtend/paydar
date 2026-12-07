@@ -645,6 +645,39 @@
       ]
     },
     {
+      "name": "Audit Log",
+      "item": [
+        {
+          "name": "List Audit Log",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/v1/audit-logs?page=0&size=50",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "v1",
+                "audit-logs"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "50"
+                }
+              ]
+            },
+            "description": "The org's audit log, newest first: sign-ins (including failed ones), MFA changes, and changes to clients, invoices, payments and notification rules, plus manual reminders. ADMIN only, 403 for other roles. size is capped at 100. Read-only: entries can't be changed or deleted."
+          }
+        }
+      ]
+    },
+    {
       "name": "MFA",
       "item": [
         {

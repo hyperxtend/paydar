@@ -17,11 +17,6 @@ export const invoicesApi = {
     return res.data
   },
 
-  update: async (id: string, data: Partial<CreateInvoiceRequest>): Promise<Invoice> => {
-    const res = await apiClient.put<Invoice>(`/invoices/${id}`, data)
-    return res.data
-  },
-
   updateStatus: async (id: string, status: InvoiceStatus): Promise<Invoice> => {
     const res = await apiClient.patch<Invoice>(`/invoices/${id}/status`, null, {
       params: { status },

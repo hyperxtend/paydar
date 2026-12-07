@@ -41,6 +41,13 @@ spring:
           starttls:
             enable: true
 
+  # ── Background tasks (audit log writes): finish what's queued before shutting down ──
+  task:
+    execution:
+      shutdown:
+        await-termination: true
+        await-termination-period: 10s
+
   # ── Quartz ──────────────────────────────────────────────────────────────
   quartz:
     job-store-type: memory
@@ -56,6 +63,8 @@ server:
     context-path: /api
 
 app:
+  # Decides what "today" is for overdue checks, reminders and reports, and when the daily jobs run
+  timezone: ${APP_TIMEZONE:Africa/Johannesburg}
   jwt:
     # Override JWT_SECRET in production with a 256-bit base64-encoded key
     # Generate with: openssl rand -base64 32

@@ -1,40 +1,30 @@
 import { useState, useRef, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useMutation } from '@tanstack/react-query'
 import { useAuth } from '../context/AuthContext'
-import { mfaApi } from '../api/mfa'
+import { useVerifyMfa } from '../hooks/useAuthMutations'
 
 export default function MfaVerifyPage() {
-  const { mfaChallenge, completeMfa, logout } = useAuth()
+  const { mfaPendingToken, logout } = useAuth()
   const navigate = useNavigate()
   const [code, setCode] = useState('')
-  const [error, setError] = useState('')
+  const { mutate: verify, isPending, isError } = useVerifyMfa()
   const inputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     // If user lands here without a pending challenge, send them back to login
-    if (!mfaChallenge) navigate('/login', { replace: true })
+    if (!mfaPendingToken) navigate('/login', { replace: true })
     inputRef.current?.focus()
-  }, [mfaChallenge, navigate])
-
-  const { mutate, isPending } = useMutation({
-    mutationFn: () => mfaApi.verify(mfaChallenge!.mfaPendingToken, code),
-    onSuccess: (data) => {
-      completeMfa(data.user as never, data.accessToken, data.refreshToken)
-      navigate('/dashboard', { replace: true })
-    },
-    onError: () => {
-      setError('Invalid code — please try again.')
-      setCode('')
-      inputRef.current?.focus()
-    },
-  })
+  }, [mfaPendingToken, navigate])
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     if (code.trim().length < 6) return
-    setError('')
-    mutate()
+    verify(code, {
+      onError: () => {
+        setCode('')
+        inputRef.current?.focus()
+      },
+    })
   }
 
   const handleCancel = () => {
@@ -62,9 +52,9 @@ export default function MfaVerifyPage() {
           </p>
         </div>
 
-        {error && (
+        {isError && (
           <div className="rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700 text-center">
-            {error}
+            Invalid code — please try again.
           </div>
         )}
 

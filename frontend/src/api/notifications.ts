@@ -8,11 +8,6 @@ export const notificationsApi = {
     return res.data
   },
 
-  listByInvoice: async (invoiceId: string): Promise<NotificationRecord[]> => {
-    const res = await apiClient.get<NotificationRecord[]>(`/notifications/invoice/${invoiceId}`)
-    return res.data
-  },
-
   ping: async (invoiceId: string, channel: NotificationChannel): Promise<void> => {
     await apiClient.post(`/notifications/invoice/${invoiceId}/ping`, null, {
       params: { channel },

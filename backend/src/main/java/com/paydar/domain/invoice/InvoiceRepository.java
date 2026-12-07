@@ -20,9 +20,6 @@ public interface InvoiceRepository extends JpaRepository<Invoice, UUID> {
 
     long countByOrganisationId(UUID organisationId);
 
-    @Query("SELECT COUNT(i) FROM Invoice i WHERE i.organisation.id = :orgId AND i.status = :status")
-    long countByOrganisationIdAndStatus(UUID orgId, InvoiceStatus status);
-
     /** Public portal lookup — JOIN FETCH client + items so the PDF renderer never lazy-loads. */
     @Query("SELECT i FROM Invoice i JOIN FETCH i.client JOIN FETCH i.items WHERE i.shareToken = :token")
     Optional<Invoice> findByShareToken(UUID token);
