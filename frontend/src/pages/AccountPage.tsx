@@ -2,10 +2,11 @@ import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useAuth } from '../context/AuthContext'
 import { mfaApi } from '../api/mfa'
+import Spinner from '../components/ui/Spinner'
 
 export default function AccountPage() {
   const { user } = useAuth()
-  const { data: mfaStatus } = useQuery({
+  const { data: mfaStatus, isPending: mfaLoading } = useQuery({
     queryKey: ['mfa-status'],
     queryFn:  mfaApi.status,
   })
@@ -44,30 +45,35 @@ export default function AccountPage() {
           <div>
             <h2 className="text-sm font-semibold text-gray-700">Two-Factor Authentication</h2>
             <p className="text-xs text-gray-500 mt-0.5">
-              {mfaStatus?.mfaEnabled
+              {mfaLoading && 'Checking your MFA status…'}
+              {!mfaLoading && !mfaStatus && "Couldn't load your MFA status. Please refresh and try again."}
+              {mfaStatus && (mfaStatus.mfaEnabled
                 ? 'MFA is enabled — your account requires a code at each login.'
-                : 'Add an extra layer of security to your account.'}
+                : 'Add an extra layer of security to your account.')}
             </p>
           </div>
-          <div className="flex items-center gap-3">
-            {mfaStatus?.mfaEnabled ? (
-              <span className="flex items-center gap-1.5 text-xs font-medium text-green-700 bg-green-50 px-2.5 py-1 rounded-full">
-                <span className="h-1.5 w-1.5 rounded-full bg-green-500" />
-                Enabled
-              </span>
-            ) : (
-              <span className="flex items-center gap-1.5 text-xs font-medium text-gray-500 bg-gray-100 px-2.5 py-1 rounded-full">
-                <span className="h-1.5 w-1.5 rounded-full bg-gray-400" />
-                Disabled
-              </span>
-            )}
-            <Link
-              to="/account/mfa"
-              className="text-xs font-medium text-brand-600 hover:text-brand-700 px-3 py-1.5 border border-brand-200 rounded-lg hover:bg-brand-50 transition-colors"
-            >
-              {mfaStatus?.mfaEnabled ? 'Manage' : 'Set up'}
-            </Link>
-          </div>
+          {mfaLoading && <Spinner size="md" />}
+          {mfaStatus && (
+            <div className="flex items-center gap-3">
+              {mfaStatus.mfaEnabled ? (
+                <span className="flex items-center gap-1.5 text-xs font-medium text-green-700 bg-green-50 px-2.5 py-1 rounded-full">
+                  <span className="h-1.5 w-1.5 rounded-full bg-green-500" />
+                  Enabled
+                </span>
+              ) : (
+                <span className="flex items-center gap-1.5 text-xs font-medium text-gray-500 bg-gray-100 px-2.5 py-1 rounded-full">
+                  <span className="h-1.5 w-1.5 rounded-full bg-gray-400" />
+                  Disabled
+                </span>
+              )}
+              <Link
+                to="/account/mfa"
+                className="text-xs font-medium text-brand-600 hover:text-brand-700 px-3 py-1.5 border border-brand-200 rounded-lg hover:bg-brand-50 transition-colors"
+              >
+                {mfaStatus.mfaEnabled ? 'Manage' : 'Set up'}
+              </Link>
+            </div>
+          )}
         </div>
       </div>
     </div>
