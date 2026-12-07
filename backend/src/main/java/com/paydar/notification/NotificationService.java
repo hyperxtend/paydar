@@ -107,8 +107,7 @@ public class NotificationService {
 
     @Transactional
     public void sendManualNotification(UUID invoiceId, NotificationChannel channel, User actor) {
-        Invoice invoice = invoiceRepository.findByIdAndOrganisationId(invoiceId, actor.getOrganisation().getId())
-                .orElseThrow(() -> new IllegalArgumentException("Invoice not found: " + invoiceId));
+        Invoice invoice = getOwnedInvoice(invoiceId, actor.getOrganisation().getId());
 
         Notification notification = Notification.builder()
                 .invoice(invoice)
@@ -129,11 +128,17 @@ public class NotificationService {
         return notificationRepository.findAllByOrganisationIdOrderByCreatedAtDesc(orgId);
     }
 
-    public List<Notification> findByInvoice(UUID invoiceId) {
+    public List<Notification> findByInvoice(UUID invoiceId, UUID orgId) {
+        getOwnedInvoice(invoiceId, orgId);
         return notificationRepository.findAllByInvoiceIdOrderByCreatedAtDesc(invoiceId);
     }
 
     // ── Internals ──────────────────────────────────────────────────────────
+
+    private Invoice getOwnedInvoice(UUID invoiceId, UUID orgId) {
+        return invoiceRepository.findByIdAndOrganisationId(invoiceId, orgId)
+                .orElseThrow(() -> new IllegalArgumentException("Invoice not found: " + invoiceId));
+    }
 
     private void queueAndDispatch(Invoice invoice, NotificationRule rule,
                                    NotificationChannel channel, LocalDate today) {

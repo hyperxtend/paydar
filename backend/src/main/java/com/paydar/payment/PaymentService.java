@@ -65,7 +65,8 @@ public class PaymentService {
     }
 
     @Transactional(readOnly = true)
-    public List<PaymentResponse> findByInvoice(UUID invoiceId) {
+    public List<PaymentResponse> findByInvoice(UUID invoiceId, UUID orgId) {
+        getOwnedInvoice(invoiceId, orgId);
         return paymentRepository.findByInvoiceIdOrderByPaidAtDesc(invoiceId)
                 .stream().map(PaymentResponse::from).toList();
     }

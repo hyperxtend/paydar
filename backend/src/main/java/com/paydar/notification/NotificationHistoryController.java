@@ -33,7 +33,7 @@ public class NotificationHistoryController {
             @PathVariable UUID invoiceId,
             @AuthenticationPrincipal User user) {
         return ResponseEntity.ok(
-                notificationService.findByInvoice(invoiceId)
+                notificationService.findByInvoice(invoiceId, user.getOrganisation().getId())
                         .stream().map(NotificationResponse::from).toList()
         );
     }

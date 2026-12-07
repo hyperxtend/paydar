@@ -38,7 +38,7 @@ public class PaymentController {
     public ResponseEntity<List<PaymentResponse>> getByInvoice(
             @PathVariable UUID invoiceId,
             @AuthenticationPrincipal User user) {
-        return ResponseEntity.ok(paymentService.findByInvoice(invoiceId));
+        return ResponseEntity.ok(paymentService.findByInvoice(invoiceId, user.getOrganisation().getId()));
     }
 
     /** POST /api/v1/payments/invoice/{invoiceId} — record a manual payment */

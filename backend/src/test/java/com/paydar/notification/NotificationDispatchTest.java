@@ -49,6 +49,6 @@ class NotificationDispatchTest {
         notificationService.dispatchScheduledNotifications();
         notificationService.dispatchScheduledNotifications();
 
-        assertThat(notificationService.findByInvoice(invoice.getId())).hasSize(1);
+        assertThat(notificationService.findByInvoice(invoice.getId(), org.getId())).hasSize(1);
     }
 }
