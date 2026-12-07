@@ -65,9 +65,12 @@ public class JwtService {
 
     // ── Token validation ───────────────────────────────────────────────────
 
+    /** Can this token authenticate API requests? An MFA-pending token can't: it only proves the password step. */
     public boolean isTokenValid(String token, UserDetails userDetails) {
         final String username = extractUsername(token);
-        return username.equals(userDetails.getUsername()) && !isTokenExpired(token);
+        return username.equals(userDetails.getUsername())
+                && !isTokenExpired(token)
+                && !isMfaPendingToken(token);
     }
 
     public boolean isTokenExpired(String token) {

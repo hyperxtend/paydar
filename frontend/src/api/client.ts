@@ -15,13 +15,15 @@ apiClient.interceptors.request.use((config) => {
   return config
 })
 
-// On 401, clear tokens and redirect to login. Sign-in requests are left alone: there a 401
-// means a wrong password or code, and reloading would wipe the form's error message.
+// On 401, clear tokens and redirect to login, except for requests that handle it themselves:
+// - sign-in: a 401 means a wrong password or code, and reloading would wipe the form's error
+// - session restore: AuthContext clears the tokens, and public pages must stay open
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
-    const isSignIn = error.config?.url?.startsWith('/auth/')
-    if (error.response?.status === 401 && !isSignIn) {
+    const url = error.config?.url ?? ''
+    const handlesOwn401 = url.startsWith('/auth/') || url === '/users/me'
+    if (error.response?.status === 401 && !handlesOwn401) {
       clearTokens()
       window.location.href = '/login'
     }
