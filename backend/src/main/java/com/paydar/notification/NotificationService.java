@@ -9,6 +9,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -25,16 +26,19 @@ public class NotificationService {
     private final NotificationRuleRepository ruleRepository;
     private final NotificationRepository notificationRepository;
     private final Map<NotificationChannel, NotificationSender> senders;
+    private final Clock clock;
 
     public NotificationService(
             InvoiceRepository invoiceRepository,
             NotificationRuleRepository ruleRepository,
             NotificationRepository notificationRepository,
-            List<NotificationSender> senderList
+            List<NotificationSender> senderList,
+            Clock clock
     ) {
         this.invoiceRepository      = invoiceRepository;
         this.ruleRepository         = ruleRepository;
         this.notificationRepository = notificationRepository;
+        this.clock                  = clock;
         this.senders = senderList.stream()
                 .collect(Collectors.toMap(NotificationSender::channel, Function.identity()));
     }
@@ -43,7 +47,7 @@ public class NotificationService {
 
     @Transactional
     public void detectAndMarkOverdue() {
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(clock);
         List<Invoice> overdue = invoiceRepository.findAll().stream()
                 .filter(i -> (i.getStatus() == InvoiceStatus.SENT
                         || i.getStatus() == InvoiceStatus.PARTIALLY_PAID)
@@ -63,7 +67,7 @@ public class NotificationService {
 
     @Transactional
     public void dispatchScheduledNotifications() {
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(clock);
 
         // Get all active rules across all orgs
         List<NotificationRule> allRules = ruleRepository.findAll().stream()
@@ -123,8 +127,10 @@ public class NotificationService {
     private void queueAndDispatch(Invoice invoice, NotificationRule rule,
                                    NotificationChannel channel, LocalDate today) {
         // Deduplication: skip if already sent today for this invoice+rule+channel
-        if (notificationRepository.existsForInvoiceRuleChannelOnDate(
-                invoice.getId(), rule.getId(), channel, today)) {
+        Instant startOfDay = today.atStartOfDay(clock.getZone()).toInstant();
+        Instant endOfDay   = today.plusDays(1).atStartOfDay(clock.getZone()).toInstant();
+        if (notificationRepository.existsForInvoiceRuleChannelBetween(
+                invoice.getId(), rule.getId(), channel, startOfDay, endOfDay)) {
             log.debug("Skipping duplicate notification for invoice {} rule {} channel {}",
                     invoice.getNumber(), rule.getName(), channel);
             return;

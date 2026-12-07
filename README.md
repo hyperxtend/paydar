@@ -132,6 +132,7 @@ Copy `.env.example` to `.env` and fill in what you need. Nothing is required to 
 | `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` | Web Push signing keys (`npx web-push generate-vapid-keys`). Unset = temporary pair per restart | Required in prod |
 | `DOMAIN` | Hostname Caddy issues the HTTPS certificate for (prod compose) | Required in prod |
 | `BASE_URL` | Public URL — used in Stripe redirect links | Optional |
+| `APP_TIMEZONE` | Business timezone for overdue checks and the 08:00 reminders. Defaults to `Africa/Johannesburg` | Optional |
 | `CORS_ORIGINS` | Allowed frontend origin(s) in non-local setups | Optional |
 | `REDIS_PASSWORD` | Redis auth (prod) | Optional |
 

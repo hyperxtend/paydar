@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.io.IOException;
 import java.io.Writer;
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -28,6 +29,7 @@ public class ReportingService {
 
     private final InvoiceRepository invoiceRepository;
     private final PaymentRepository paymentRepository;
+    private final Clock clock;
 
     @Transactional(readOnly = true)
     public DashboardMetrics getDashboardMetrics(UUID orgId) {
@@ -81,7 +83,7 @@ public class ReportingService {
     }
 
     private AgingReport buildAgingReport(List<Invoice> invoices) {
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(clock);
 
         BigDecimal current   = BigDecimal.ZERO;
         BigDecimal d1to30    = BigDecimal.ZERO;

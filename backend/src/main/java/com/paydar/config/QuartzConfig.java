@@ -6,10 +6,14 @@ import org.quartz.*;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import java.time.Clock;
+import java.util.TimeZone;
+
+/** Cron times are in the business timezone (see TimeConfig). */
 @Configuration
 public class QuartzConfig {
 
-    // ── Overdue detection — nightly 00:05 UTC ─────────────────────────────
+    // ── Overdue detection — nightly at 00:05 ──────────────────────────────
 
     @Bean
     public JobDetail overdueDetectionJobDetail() {
@@ -20,15 +24,15 @@ public class QuartzConfig {
     }
 
     @Bean
-    public Trigger overdueDetectionTrigger(JobDetail overdueDetectionJobDetail) {
+    public Trigger overdueDetectionTrigger(JobDetail overdueDetectionJobDetail, Clock clock) {
         return TriggerBuilder.newTrigger()
                 .forJob(overdueDetectionJobDetail)
                 .withIdentity("overdueDetectionTrigger")
-                .withSchedule(CronScheduleBuilder.cronSchedule("0 5 0 * * ?"))  // 00:05 UTC daily
+                .withSchedule(dailyAt(0, 5, clock))
                 .build();
     }
 
-    // ── Notification dispatch — 08:00 UTC ─────────────────────────────────
+    // ── Notification dispatch — daily at 08:00 ─────────────────────────────
 
     @Bean
     public JobDetail notificationDispatchJobDetail() {
@@ -39,11 +43,16 @@ public class QuartzConfig {
     }
 
     @Bean
-    public Trigger notificationDispatchTrigger(JobDetail notificationDispatchJobDetail) {
+    public Trigger notificationDispatchTrigger(JobDetail notificationDispatchJobDetail, Clock clock) {
         return TriggerBuilder.newTrigger()
                 .forJob(notificationDispatchJobDetail)
                 .withIdentity("notificationDispatchTrigger")
-                .withSchedule(CronScheduleBuilder.cronSchedule("0 0 8 * * ?"))  // 08:00 UTC daily
+                .withSchedule(dailyAt(8, 0, clock))
                 .build();
+    }
+
+    private static CronScheduleBuilder dailyAt(int hour, int minute, Clock clock) {
+        return CronScheduleBuilder.dailyAtHourAndMinute(hour, minute)
+                .inTimeZone(TimeZone.getTimeZone(clock.getZone()));
     }
 }
