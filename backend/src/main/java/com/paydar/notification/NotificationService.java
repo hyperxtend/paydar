@@ -1,5 +1,8 @@
 package com.paydar.notification;
 
+import com.paydar.audit.AuditAction;
+import com.paydar.audit.AuditService;
+import com.paydar.domain.user.User;
 import com.paydar.domain.invoice.Invoice;
 import com.paydar.domain.invoice.InvoiceRepository;
 import com.paydar.domain.invoice.InvoiceStatus;
@@ -26,6 +29,7 @@ public class NotificationService {
     private final NotificationRuleRepository ruleRepository;
     private final NotificationRepository notificationRepository;
     private final Map<NotificationChannel, NotificationSender> senders;
+    private final AuditService auditService;
     private final Clock clock;
 
     public NotificationService(
@@ -33,11 +37,13 @@ public class NotificationService {
             NotificationRuleRepository ruleRepository,
             NotificationRepository notificationRepository,
             List<NotificationSender> senderList,
+            AuditService auditService,
             Clock clock
     ) {
         this.invoiceRepository      = invoiceRepository;
         this.ruleRepository         = ruleRepository;
         this.notificationRepository = notificationRepository;
+        this.auditService           = auditService;
         this.clock                  = clock;
         this.senders = senderList.stream()
                 .collect(Collectors.toMap(NotificationSender::channel, Function.identity()));
@@ -55,8 +61,11 @@ public class NotificationService {
                 .toList();
 
         for (Invoice invoice : overdue) {
+            InvoiceStatus oldStatus = invoice.getStatus();
             invoice.transitionTo(InvoiceStatus.OVERDUE);
             invoiceRepository.save(invoice);
+            auditService.recordSystem(invoice.getOrganisation().getId(), AuditAction.INVOICE_STATUS_CHANGED,
+                    "Invoice", invoice.getId(), "%s: %s → OVERDUE".formatted(invoice.getNumber(), oldStatus));
             log.info("Marked invoice {} as OVERDUE", invoice.getNumber());
         }
 
@@ -97,8 +106,8 @@ public class NotificationService {
     // ── Manual ping ────────────────────────────────────────────────────────
 
     @Transactional
-    public void sendManualNotification(UUID invoiceId, UUID orgId, NotificationChannel channel) {
-        Invoice invoice = invoiceRepository.findByIdAndOrganisationId(invoiceId, orgId)
+    public void sendManualNotification(UUID invoiceId, NotificationChannel channel, User actor) {
+        Invoice invoice = invoiceRepository.findByIdAndOrganisationId(invoiceId, actor.getOrganisation().getId())
                 .orElseThrow(() -> new IllegalArgumentException("Invoice not found: " + invoiceId));
 
         Notification notification = Notification.builder()
@@ -110,6 +119,8 @@ public class NotificationService {
 
         notificationRepository.save(notification);
         dispatch(notification);
+        auditService.record(actor, AuditAction.REMINDER_SENT, "Invoice", invoiceId,
+                "%s via %s: %s".formatted(invoice.getNumber(), channel, notification.getStatus()));
     }
 
     // ── History ────────────────────────────────────────────────────────────

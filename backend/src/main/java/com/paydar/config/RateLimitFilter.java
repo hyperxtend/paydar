@@ -1,5 +1,6 @@
 package com.paydar.config;
 
+import com.paydar.common.ClientIp;
 import io.github.bucket4j.Bandwidth;
 import io.github.bucket4j.Bucket;
 import io.github.bucket4j.Refill;
@@ -38,7 +39,7 @@ public class RateLimitFilter implements Filter {
         HttpServletRequest  request  = (HttpServletRequest)  req;
         HttpServletResponse response = (HttpServletResponse) res;
 
-        String ip   = resolveClientIp(request);
+        String ip   = ClientIp.of(request);
         String path = request.getRequestURI();
 
         Bucket bucket = isAuthPath(path)
@@ -75,14 +76,5 @@ public class RateLimitFilter implements Filter {
 
     private boolean isAuthPath(String path) {
         return path.contains("/v1/auth/");
-    }
-
-    /** Respect X-Forwarded-For when sitting behind a reverse proxy. */
-    private String resolveClientIp(HttpServletRequest request) {
-        String xff = request.getHeader("X-Forwarded-For");
-        if (xff != null && !xff.isBlank()) {
-            return xff.split(",")[0].trim();
-        }
-        return request.getRemoteAddr();
     }
 }

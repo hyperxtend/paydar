@@ -224,7 +224,7 @@ backend/
     notification/   Rule engine, channel senders (Email/SMS/WhatsApp/InApp/Push)
     portal/         Public invoice page API (share-token gated) + push opt-in
     reporting/      Dashboard metrics, AR aging, CSV export
-    audit/          Immutable audit log
+    audit/          Audit log: sign-ins, MFA and every data change (ADMIN only: GET /v1/audit-logs)
     scheduler/      Quartz jobs — overdue detection + notification dispatch
     config/         Security, CORS, rate limiting, WebSocket, health, VAPID keys
   src/main/resources/

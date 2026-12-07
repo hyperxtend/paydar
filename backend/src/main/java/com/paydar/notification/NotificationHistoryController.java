@@ -44,7 +44,7 @@ public class NotificationHistoryController {
             @PathVariable UUID invoiceId,
             @RequestParam NotificationChannel channel,
             @AuthenticationPrincipal User user) {
-        notificationService.sendManualNotification(invoiceId, user.getOrganisation().getId(), channel);
+        notificationService.sendManualNotification(invoiceId, channel, user);
         return ResponseEntity.accepted().build();
     }
 }

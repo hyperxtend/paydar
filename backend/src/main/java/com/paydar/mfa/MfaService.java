@@ -1,5 +1,7 @@
 package com.paydar.mfa;
 
+import com.paydar.audit.AuditAction;
+import com.paydar.audit.AuditService;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.zxing.BarcodeFormat;
@@ -35,6 +37,7 @@ public class MfaService {
     private final UserRepository  userRepository;
     private final PasswordEncoder passwordEncoder;
     private final ObjectMapper    objectMapper;
+    private final AuditService    auditService;
     private final GoogleAuthenticator googleAuth = new GoogleAuthenticator();
 
     // ── Enrol ─────────────────────────────────────────────────────────────
@@ -78,6 +81,7 @@ public class MfaService {
         user.setMfaEnabled(true);
         user.setMfaBackupCodes(toJson(hashedCodes));
         userRepository.save(user);
+        auditService.record(user, AuditAction.MFA_ENABLED, "User", user.getId(), null);
 
         return plainCodes; // shown ONCE — user must save these
     }
@@ -115,6 +119,7 @@ public class MfaService {
         user.setMfaSecret(null);
         user.setMfaBackupCodes(null);
         userRepository.save(user);
+        auditService.record(user, AuditAction.MFA_DISABLED, "User", user.getId(), null);
     }
 
     // ── Private helpers ───────────────────────────────────────────────────

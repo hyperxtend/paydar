@@ -58,6 +58,7 @@ public class SecurityConfig {
                 .requestMatchers("/v1/public/**").permitAll()                // Client portal — token-gated
                 .requestMatchers("/actuator/health/**", "/actuator/info").permitAll()
                 .requestMatchers("/actuator/**").hasRole("ADMIN")
+                .requestMatchers("/v1/audit-logs/**").hasRole("ADMIN")
                 .anyRequest().authenticated()
             )
             .authenticationProvider(authenticationProvider())

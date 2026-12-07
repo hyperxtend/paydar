@@ -1,5 +1,7 @@
 package com.paydar.client;
 
+import com.paydar.audit.AuditAction;
+import com.paydar.audit.AuditService;
 import com.paydar.client.dto.ClientRequest;
 import com.paydar.client.dto.ClientResponse;
 import com.paydar.domain.client.Client;
@@ -17,6 +19,7 @@ import java.util.UUID;
 public class ClientService {
 
     private final ClientRepository clientRepository;
+    private final AuditService auditService;
 
     public List<ClientResponse> findAll(User currentUser) {
         return clientRepository
@@ -40,7 +43,9 @@ public class ClientService {
                 .phone(request.phone())
                 .address(request.address())
                 .build();
-        return ClientResponse.from(clientRepository.save(client));
+        clientRepository.save(client);
+        auditService.record(currentUser, AuditAction.CLIENT_CREATED, "Client", client.getId(), client.getName());
+        return ClientResponse.from(client);
     }
 
     @Transactional
@@ -50,6 +55,7 @@ public class ClientService {
         client.setEmail(request.email());
         client.setPhone(request.phone());
         client.setAddress(request.address());
+        auditService.record(currentUser, AuditAction.CLIENT_UPDATED, "Client", client.getId(), client.getName());
         return ClientResponse.from(clientRepository.save(client));
     }
 
@@ -57,6 +63,7 @@ public class ClientService {
     public void delete(UUID id, User currentUser) {
         Client client = getOwnedClient(id, currentUser);
         clientRepository.delete(client);
+        auditService.record(currentUser, AuditAction.CLIENT_DELETED, "Client", client.getId(), client.getName());
     }
 
     private Client getOwnedClient(UUID id, User currentUser) {

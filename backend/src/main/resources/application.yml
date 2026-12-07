@@ -41,6 +41,13 @@ spring:
           starttls:
             enable: true
 
+  # ── Background tasks (audit log writes): finish what's queued before shutting down ──
+  task:
+    execution:
+      shutdown:
+        await-termination: true
+        await-termination-period: 10s
+
   # ── Quartz ──────────────────────────────────────────────────────────────
   quartz:
     job-store-type: memory

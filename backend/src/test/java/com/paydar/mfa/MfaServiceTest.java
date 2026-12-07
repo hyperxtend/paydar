@@ -1,6 +1,7 @@
 package com.paydar.mfa;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.paydar.audit.AuditService;
 import com.paydar.domain.user.User;
 import com.paydar.domain.user.UserRepository;
 import com.warrenstrange.googleauth.GoogleAuthenticator;
@@ -21,7 +22,8 @@ class MfaServiceTest {
     void confirmingEnrolmentReturnsEightFullLengthBackupCodes() {
         PasswordEncoder encoder = mock(PasswordEncoder.class);
         when(encoder.encode(any())).thenReturn("hash");
-        MfaService service = new MfaService(mock(UserRepository.class), encoder, new ObjectMapper());
+        MfaService service = new MfaService(mock(UserRepository.class), encoder, new ObjectMapper(),
+                mock(AuditService.class));
         String secret = "JBSWY3DPEHPK3PXP";
         User user = User.builder().mfaSecret(secret).build();
 
