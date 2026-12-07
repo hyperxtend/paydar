@@ -21,12 +21,14 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.UUID;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -45,6 +47,7 @@ class AccessControlTest {
     @Autowired OrganisationRepository organisations;
     @Autowired ClientRepository       clients;
     @Autowired InvoiceRepository      invoices;
+    @Autowired PasswordEncoder        passwordEncoder;
 
     private Organisation org;
     private Invoice      invoice;
@@ -90,6 +93,23 @@ class AccessControlTest {
     @Test
     void viewerCanSetUpTheirOwnMfa() throws Exception {
         call("POST", "/v1/mfa/enrol", user(Role.VIEWER, org), null, 200);
+    }
+
+    @Test
+    void disabledUserIsRejectedAtSignIn() throws Exception {
+        User user = user(Role.FINANCE, org);
+        user.setPasswordHash(passwordEncoder.encode("Paydar123!"));
+        user.setEnabled(false);
+        users.save(user);
+
+        mockMvc.perform(post("/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + user.getEmail() + "\",\"password\":\"Paydar123!\"}"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void unknownPathIsNotFound() throws Exception {
+        call("GET", "/v1/does-not-exist", user(Role.ADMIN, org), null, 404);
     }
 
     @ParameterizedTest
