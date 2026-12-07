@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { invoicesApi } from '../../api/invoices'
 import Spinner from '../../components/ui/Spinner'
+import { useAuth } from '../../context/AuthContext'
 import InvoiceCardList from './InvoiceCardList'
 import InvoiceFilterBar from './InvoiceFilterBar'
 import InvoiceTable from './InvoiceTable'
@@ -12,6 +13,7 @@ import { useInvoiceFilters } from './useInvoiceFilters'
 const TOP_BAR_HEIGHT = 56
 
 export default function InvoicesPage() {
+  const { canEdit } = useAuth()
   const { data: invoices, isLoading } = useQuery({
     queryKey: ['invoices'],
     queryFn: invoicesApi.list,
@@ -44,15 +46,17 @@ export default function InvoicesPage() {
               {hasFilters && <span className="text-gray-400"> · filtered from {invoices?.length ?? 0}</span>}
             </p>
           </div>
-          <Link
-            to="/invoices/new"
-            className="btn-primary"
-          >
-            <svg className="h-4 w-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.25}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
-            </svg>
-            New invoice
-          </Link>
+          {canEdit && (
+            <Link
+              to="/invoices/new"
+              className="btn-primary"
+            >
+              <svg className="h-4 w-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.25}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+              New invoice
+            </Link>
+          )}
         </div>
 
         {!!invoices?.length && <InvoiceFilterBar invoices={invoices} filters={filters} />}
@@ -86,12 +90,14 @@ export default function InvoicesPage() {
       ) : (
         <div className="text-center py-20 bg-white border border-gray-200 rounded-xl">
           <p className="text-gray-500 text-sm">No invoices yet.</p>
-          <Link
-            to="/invoices/new"
-            className="mt-3 inline-block text-sm text-brand-600 font-medium hover:text-brand-700"
-          >
-            Create your first invoice →
-          </Link>
+          {canEdit && (
+            <Link
+              to="/invoices/new"
+              className="mt-3 inline-block text-sm text-brand-600 font-medium hover:text-brand-700"
+            >
+              Create your first invoice →
+            </Link>
+          )}
         </div>
       )}
     </div>

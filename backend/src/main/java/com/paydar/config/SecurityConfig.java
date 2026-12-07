@@ -6,6 +6,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationProvider;
@@ -59,6 +60,10 @@ public class SecurityConfig {
                 .requestMatchers("/actuator/health/**", "/actuator/info").permitAll()
                 .requestMatchers("/actuator/**").hasRole("ADMIN")
                 .requestMatchers("/v1/audit-logs/**").hasRole("ADMIN")
+                // Everyone manages their own MFA and can read; only ADMIN and FINANCE can change data
+                .requestMatchers("/v1/mfa/**").authenticated()
+                .requestMatchers(HttpMethod.GET, "/v1/**").authenticated()
+                .requestMatchers("/v1/**").hasAnyRole("ADMIN", "FINANCE")
                 .anyRequest().authenticated()
             )
             .authenticationProvider(authenticationProvider())

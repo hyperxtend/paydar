@@ -6,6 +6,7 @@ import { invoicesApi } from '../api/invoices'
 import InvoiceStatusBadge from '../components/InvoiceStatusBadge'
 import Select from '../components/ui/Select'
 import Spinner from '../components/ui/Spinner'
+import { useAuth } from '../context/AuthContext'
 import { CHANNELS, CHANNEL_LABELS, STATUS_COLOURS } from '../types/notification'
 import type { NotificationChannel, NotificationRecord } from '../types/notification'
 import type { InvoiceStatus, InvoiceSummary } from '../types/invoice'
@@ -110,6 +111,7 @@ function ReminderRow({ invoice }: { invoice: InvoiceSummary }) {
 }
 
 export default function NotificationsPage() {
+  const { canEdit } = useAuth()
   const navigate = useNavigate()
   const [showAll, setShowAll] = useState(false)
 
@@ -143,7 +145,7 @@ export default function NotificationsPage() {
       </div>
 
       {/* Manual ping panel */}
-      {outstanding.length > 0 && (
+      {canEdit && outstanding.length > 0 && (
         <div className="card px-4 pt-4 pb-1">
           <div className="flex items-baseline justify-between gap-3">
             <h2 className="text-base font-semibold text-gray-900">Send a reminder</h2>

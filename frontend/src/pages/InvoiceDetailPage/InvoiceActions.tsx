@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { invoicesApi } from '../../api/invoices'
 import { paymentsApi } from '../../api/payments'
+import { useAuth } from '../../context/AuthContext'
 import type { Invoice, InvoiceStatus } from '../../types/invoice'
 import { useShareLink } from './useShareLink'
 
@@ -24,6 +25,7 @@ interface Props {
 /** Status changes, payment, PDF, share and delete buttons for one invoice. */
 export default function InvoiceActions({ invoice, balanceDue, onRecordPayment }: Props) {
   const { id } = invoice
+  const { canEdit } = useAuth()
   const navigate = useNavigate()
   const qc = useQueryClient()
   const [pdfLoading, setPdfLoading] = useState(false)
@@ -53,8 +55,9 @@ export default function InvoiceActions({ invoice, balanceDue, onRecordPayment }:
     }
   }
 
-  const actions = NEXT_ACTIONS[invoice.status] ?? []
-  const isPayable = PAYABLE_STATUSES.includes(invoice.status)
+  // Viewers keep the PDF and share buttons only
+  const actions = canEdit ? NEXT_ACTIONS[invoice.status] ?? [] : []
+  const isPayable = canEdit && PAYABLE_STATUSES.includes(invoice.status)
 
   return (
     <div className="flex flex-wrap gap-2 sm:justify-end">
@@ -115,7 +118,7 @@ export default function InvoiceActions({ invoice, balanceDue, onRecordPayment }:
         {linkCopied ? 'Copied!' : 'Share link'}
       </button>
 
-      {invoice.status === 'DRAFT' && (
+      {canEdit && invoice.status === 'DRAFT' && (
         <button
           onClick={() => { if (confirm('Delete this invoice?')) deleteInvoice() }}
           className="px-3 py-1.5 rounded-lg text-sm font-medium border border-red-300 text-red-600 hover:bg-red-50 transition-colors"

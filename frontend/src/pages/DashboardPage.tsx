@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { reportsApi } from '../api/reports'
 import type { DashboardMetrics } from '../types/reporting'
+import { useAuth } from '../context/AuthContext'
 import Spinner from '../components/ui/Spinner'
 import { formatMoney as fmt } from '../lib/currency'
 
@@ -117,6 +118,7 @@ function AgingBars({ metrics }: { metrics: DashboardMetrics }) {
 }
 
 export default function DashboardPage() {
+  const { canEdit } = useAuth()
   const { data: metrics, isLoading } = useQuery({
     queryKey: ['dashboard'],
     queryFn:  reportsApi.dashboard,
@@ -145,15 +147,17 @@ export default function DashboardPage() {
             </svg>
             Notification rules
           </Link>
-          <Link
-            to="/invoices/new"
-            className="btn-primary"
-          >
-            <svg className="h-4 w-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.25}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
-            </svg>
-            New invoice
-          </Link>
+          {canEdit && (
+            <Link
+              to="/invoices/new"
+              className="btn-primary"
+            >
+              <svg className="h-4 w-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.25}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+              New invoice
+            </Link>
+          )}
         </div>
       </div>
 

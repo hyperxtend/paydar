@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { clientsApi } from '../api/clients'
 import type { Client } from '../types/client'
 import ConfirmDialog from '../components/ui/ConfirmDialog'
+import { useAuth } from '../context/AuthContext'
 import FormField from '../components/ui/FormField'
 import Spinner from '../components/ui/Spinner'
 import { clientSchema, type ClientFormData } from '../schemas/client'
@@ -54,6 +55,7 @@ function ClientForm({
 }
 
 export default function ClientsPage() {
+  const { canEdit } = useAuth()
   const [adding, setAdding]       = useState(false)
   const [editing, setEditing]     = useState<Client | null>(null)
   const [deleting, setDeleting]   = useState<Client | null>(null)
@@ -83,7 +85,7 @@ export default function ClientsPage() {
       {/* Sticks under the top bar; the negative margin cancels main's top padding so cards can't peek above */}
       <div className="sticky top-14 z-20 -mt-6 pt-6 lg:-mt-8 lg:pt-8 pb-4 mb-2 bg-[#F5F7FA] flex items-center justify-between gap-3">
         <h1 className="text-[28px] sm:text-[34px] leading-tight font-bold text-gray-900">Clients</h1>
-        {!adding && (
+        {canEdit && !adding && (
           <button onClick={() => setAdding(true)} className="btn-primary">
             <svg className="h-4 w-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.25}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
@@ -128,28 +130,30 @@ export default function ClientsPage() {
                     {client.phone && <p className="text-sm text-gray-500">{client.phone}</p>}
                     {client.address && <p className="text-sm text-gray-400">{client.address}</p>}
                   </div>
-                  <div className="flex flex-shrink-0 gap-1 -mr-2 -mt-1">
-                    <button
-                      onClick={() => setEditing(client)}
-                      aria-label={`Edit ${client.name}`}
-                      title="Edit"
-                      className="p-2 rounded-lg text-navy-500 hover:text-navy-700 hover:bg-navy-50 transition-colors"
-                    >
-                      <svg className="h-[18px] w-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                      </svg>
-                    </button>
-                    <button
-                      onClick={() => setDeleting(client)}
-                      aria-label={`Delete ${client.name}`}
-                      title="Delete"
-                      className="p-2 rounded-lg text-red-500 hover:text-red-700 hover:bg-red-50 transition-colors"
-                    >
-                      <svg className="h-[18px] w-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                      </svg>
-                    </button>
-                  </div>
+                  {canEdit && (
+                    <div className="flex flex-shrink-0 gap-1 -mr-2 -mt-1">
+                      <button
+                        onClick={() => setEditing(client)}
+                        aria-label={`Edit ${client.name}`}
+                        title="Edit"
+                        className="p-2 rounded-lg text-navy-500 hover:text-navy-700 hover:bg-navy-50 transition-colors"
+                      >
+                        <svg className="h-[18px] w-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                        </svg>
+                      </button>
+                      <button
+                        onClick={() => setDeleting(client)}
+                        aria-label={`Delete ${client.name}`}
+                        title="Delete"
+                        className="p-2 rounded-lg text-red-500 hover:text-red-700 hover:bg-red-50 transition-colors"
+                      >
+                        <svg className="h-[18px] w-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                        </svg>
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -158,7 +162,9 @@ export default function ClientsPage() {
       ) : (
         <div className="text-center py-20 bg-white border border-gray-200 rounded-xl">
           <p className="text-gray-500 text-sm">No clients yet.</p>
-          <button onClick={() => setAdding(true)} className="mt-3 text-sm text-brand-600 font-medium hover:text-brand-700">Add your first client →</button>
+          {canEdit && (
+            <button onClick={() => setAdding(true)} className="mt-3 text-sm text-brand-600 font-medium hover:text-brand-700">Add your first client →</button>
+          )}
         </div>
       )}
 

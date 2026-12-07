@@ -2,11 +2,13 @@ import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { notificationsApi } from '../../api/notifications'
 import Spinner from '../../components/ui/Spinner'
+import { useAuth } from '../../context/AuthContext'
 import type { NotificationRule } from '../../types/notification'
 import RuleCard from './RuleCard'
 import RuleModal from './RuleModal'
 
 export default function NotificationRulesPage() {
+  const { canEdit } = useAuth()
   const queryClient = useQueryClient()
   const [modalOpen, setModalOpen] = useState(false)
   const [editing, setEditing] = useState<NotificationRule | undefined>()
@@ -34,15 +36,17 @@ export default function NotificationRulesPage() {
             Automate when and how clients receive payment reminders
           </p>
         </div>
-        <button
-          onClick={openCreate}
-          className="flex items-center gap-2 bg-brand-600 text-white text-sm font-medium px-4 py-2 rounded-lg hover:bg-brand-700 transition-colors"
-        >
-          <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
-          </svg>
-          New Rule
-        </button>
+        {canEdit && (
+          <button
+            onClick={openCreate}
+            className="flex items-center gap-2 bg-brand-600 text-white text-sm font-medium px-4 py-2 rounded-lg hover:bg-brand-700 transition-colors"
+          >
+            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            New Rule
+          </button>
+        )}
       </div>
 
       {isLoading ? (
@@ -54,13 +58,15 @@ export default function NotificationRulesPage() {
               d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
           <p className="text-sm font-medium">No rules yet</p>
-          <p className="text-xs mt-1">Create your first rule to start sending automated reminders</p>
-          <button
-            onClick={openCreate}
-            className="mt-4 text-sm text-brand-600 hover:text-brand-700 font-medium"
-          >
-            + Create a rule
-          </button>
+          {canEdit && <p className="text-xs mt-1">Create your first rule to start sending automated reminders</p>}
+          {canEdit && (
+            <button
+              onClick={openCreate}
+              className="mt-4 text-sm text-brand-600 hover:text-brand-700 font-medium"
+            >
+              + Create a rule
+            </button>
+          )}
         </div>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

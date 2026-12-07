@@ -8,7 +8,7 @@ Paydar is a full-stack invoicing system with a not-so-secret superpower: it **wo
 
 ## ✨ What it does
 
-- 🔐 **Auth & orgs** — JWT login, role-aware access, everything scoped to your organisation
+- 🔐 **Auth & orgs** — JWT login, everything scoped to your organisation, and roles: ADMIN and FINANCE can make changes, VIEWER is read-only
 - 🛡️ **MFA** — TOTP two-factor authentication with QR enrolment, backup codes, and step-up login
 - 👥 **Client management** — a proper address book for the people who owe you money
 - 🧾 **Invoicing** — line items, tax, discounts, statuses — full CRUD from draft to paid
@@ -40,7 +40,7 @@ Paydar is a full-stack invoicing system with a not-so-secret superpower: it **wo
 ### Prerequisites
 
 - Java 21
-- Node 20
+- Node 20.19 or newer
 - Docker Desktop
 
 ### Quick start
@@ -89,7 +89,7 @@ It skips itself if the demo data already exists. To start fresh, run `docker com
 |---|---|---|---|
 | `admin@lumen.test` | Lumen Studio (ZAR) | ADMIN | |
 | `finance@lumen.test` | Lumen Studio | FINANCE | |
-| `viewer@lumen.test` | Lumen Studio | VIEWER | |
+| `viewer@lumen.test` | Lumen Studio | VIEWER | Read-only: no create, edit, pay or remind buttons, and the API returns 403 |
 | `mfa@lumen.test` | Lumen Studio | ADMIN | MFA on. TOTP secret `JBSWY3DPEHPK3PXP`, backup codes `DEMO0001`–`DEMO0008` |
 | `disabled@lumen.test` | Lumen Studio | FINANCE | Account disabled, so login should be rejected |
 | `owner@northwind.test` | Northwind Traders (ZAR) | ADMIN | Second tenant, for testing data isolation |

@@ -1,5 +1,6 @@
 import { lazy } from 'react'
 import { Route } from 'react-router-dom'
+import EditorRoute from '../components/EditorRoute'
 import ProtectedRoute from '../components/ProtectedRoute'
 
 const AppLayout = lazy(() => import('../components/layout/AppLayout'))
@@ -25,7 +26,9 @@ export const protectedRoutes = (
   >
     <Route path="/dashboard" element={<DashboardPage />} />
     <Route path="/invoices" element={<InvoicesPage />} />
-    <Route path="/invoices/new" element={<CreateInvoicePage />} />
+    <Route element={<EditorRoute />}>
+      <Route path="/invoices/new" element={<CreateInvoicePage />} />
+    </Route>
     <Route path="/invoices/:id" element={<InvoiceDetailPage />} />
     <Route path="/clients" element={<ClientsPage />} />
     <Route path="/notifications" element={<NotificationsPage />} />

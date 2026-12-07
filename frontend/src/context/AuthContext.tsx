@@ -6,6 +6,7 @@ import type { AuthResponse, UserResponse } from '../types/auth'
 
 interface AuthContextType {
   user:            UserResponse | null
+  canEdit:         boolean         // false for VIEWER, who is read-only (the backend enforces it)
   isLoading:       boolean
   mfaPendingToken: string | null   // set when login still needs the MFA step
   startSession:    (auth: AuthResponse) => void
@@ -56,10 +57,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     queryClient.clear()
   }
 
+  const user = hasSession ? data ?? null : null
+
   return (
     <AuthContext.Provider
       value={{
-        user: hasSession ? data ?? null : null,
+        user,
+        canEdit: !!user && user.role !== 'VIEWER',
         isLoading,
         mfaPendingToken,
         startSession,
