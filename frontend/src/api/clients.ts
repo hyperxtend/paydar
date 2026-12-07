@@ -7,11 +7,6 @@ export const clientsApi = {
     return res.data
   },
 
-  get: async (id: string): Promise<Client> => {
-    const res = await apiClient.get<Client>(`/clients/${id}`)
-    return res.data
-  },
-
   create: async (data: ClientRequest): Promise<Client> => {
     const res = await apiClient.post<Client>('/clients', data)
     return res.data

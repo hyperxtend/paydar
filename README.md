@@ -28,7 +28,7 @@ Paydar is a full-stack invoicing system with a not-so-secret superpower: it **wo
 | **Backend** | Java 21 · Spring Boot 3 · Spring Security 6 · Spring Data JPA · Flyway · Quartz · PostgreSQL |
 | **Realtime & jobs** | Spring WebSocket (STOMP) for the live notification bell · Quartz for scheduled overdue sweeps |
 | **Integrations** | Twilio (SMS & WhatsApp) · SendGrid (email) · Web Push / VAPID (client devices) · Stripe (checkout + webhooks) · Google Authenticator (TOTP MFA) |
-| **Frontend** | React 18 · TypeScript · Vite · Tailwind CSS · TanStack Query v5 · React Hook Form + Zod |
+| **Frontend** | React 18 · TypeScript · Vite · MUI · Tailwind CSS · TanStack Query v5 · React Hook Form + Zod |
 | **Security** | Bucket4j rate limiting · HSTS / CSP / X-Frame-Options headers · Audit log · BCrypt backup codes |
 | **Monitoring** | Spring Boot Actuator · custom DB health indicator · liveness + readiness probes · structured JSON logs |
 | **Infra** | Docker Compose (Postgres 16 + Redis 7) · multi-stage Dockerfiles · Nginx SPA server · GitHub Actions CI + deploy |
@@ -235,13 +235,13 @@ frontend/
   public/           sw.js (push service worker), manifest.webmanifest, app icons
   src/
     api/            Axios clients for every backend resource
-    context/        AuthContext — session, MFA challenge state
-    hooks/          useInAppNotifications (STOMP WebSocket), useOnClickOutside
-    lib/            Currency formatting, Web Push helpers
-    pages/          LoginPage, Dashboard, Invoices, Clients, Notifications,
-                    NotificationRules, Reports, Account, MfaSetupPage, MfaVerifyPage,
-                    PublicInvoicePage
-    components/     AppLayout, NotificationBell, RecordPaymentModal, InvoiceStatusBadge, PushOptIn
+    components/     Shared components: auth forms, layout, ui/ (Select, Spinner, FormField, …)
+    context/        AuthContext — who is signed in, pending MFA step
+    hooks/          Sign-in mutations, live notifications (STOMP WebSocket), useOnClickOutside
+    lib/            Query client, token storage, currency and date formatting, Web Push helpers
+    pages/          One file per page; larger pages are folders with their own sub-components
+    routes/         Public and protected routes, all lazy-loaded
+    schemas/        Zod schemas for every form
     types/          TypeScript types mirroring backend DTOs
   nginx.conf        SPA fallback + /api proxy (incl. WebSockets) + security headers
   Dockerfile        Multi-stage Node → Nginx

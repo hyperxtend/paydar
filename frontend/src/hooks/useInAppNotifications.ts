@@ -2,10 +2,7 @@ import { useEffect, useRef, useState, useCallback } from 'react'
 import { getAccessToken } from '../lib/tokens'
 import type { InAppNotificationPayload } from '../types/notification'
 
-// Using native WebSocket + STOMP via SockJS
-// Install: npm install @stomp/stompjs sockjs-client @types/sockjs-client
-// For now we use a lightweight polling fallback if SockJS isn't wired yet.
-
+/** Live in-app notifications over STOMP/SockJS, newest first, with an unread count for the bell. */
 export function useInAppNotifications() {
   const [notifications, setNotifications] = useState<InAppNotificationPayload[]>([])
   const [unreadCount, setUnreadCount]     = useState(0)
@@ -17,9 +14,6 @@ export function useInAppNotifications() {
 
   const markAllRead = useCallback(() => setUnreadCount(0), [])
 
-  // WebSocket connection — requires @stomp/stompjs + sockjs-client
-  // Wired up once those packages are installed. Connection is gracefully
-  // skipped in dev if the backend isn't running.
   const stompRef = useRef<unknown>(null)
 
   useEffect(() => {
@@ -28,7 +22,7 @@ export function useInAppNotifications() {
 
     let active = true
 
-    // Dynamic import so the app still works before sockjs is installed
+    // Loaded on demand so the websocket libraries stay out of the initial bundle
     Promise.all([
       import('@stomp/stompjs').catch(() => null),
       import('sockjs-client').catch(() => null),

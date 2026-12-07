@@ -2,11 +2,6 @@ import apiClient from './client'
 import type { Payment, PaymentMethod } from '../types/payment'
 
 export const paymentsApi = {
-  list: async (): Promise<Payment[]> => {
-    const res = await apiClient.get<Payment[]>('/payments')
-    return res.data
-  },
-
   listByInvoice: async (invoiceId: string): Promise<Payment[]> => {
     const res = await apiClient.get<Payment[]>(`/payments/invoice/${invoiceId}`)
     return res.data

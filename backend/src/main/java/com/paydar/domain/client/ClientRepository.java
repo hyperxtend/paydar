@@ -13,6 +13,4 @@ public interface ClientRepository extends JpaRepository<Client, UUID> {
     List<Client> findAllByOrganisationIdOrderByNameAsc(UUID organisationId);
 
     Optional<Client> findByIdAndOrganisationId(UUID id, UUID organisationId);
-
-    boolean existsByIdAndOrganisationId(UUID id, UUID organisationId);
 }

@@ -13,8 +13,6 @@ public interface NotificationRepository extends JpaRepository<Notification, UUID
 
     List<Notification> findAllByInvoiceIdOrderByCreatedAtDesc(UUID invoiceId);
 
-    List<Notification> findAllByStatusOrderByScheduledAtAsc(NotificationStatus status);
-
     /** Prevent duplicate notifications for the same invoice + rule + channel on the same day (from inclusive, to exclusive). */
     @Query("""
             SELECT COUNT(n) > 0 FROM Notification n
