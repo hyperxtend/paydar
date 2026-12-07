@@ -140,9 +140,8 @@ public class MfaService {
         SecureRandom rng   = new SecureRandom();
         List<String> codes = new ArrayList<>(BACKUP_CODE_COUNT);
         for (int i = 0; i < BACKUP_CODE_COUNT; i++) {
-            // 8-char alphanumeric code
-            codes.add(Long.toHexString(rng.nextLong() & 0xFFFFFFFFL).toUpperCase()
-                    .substring(0, 8));
+            // 8 hex characters, zero-padded so small values keep their full length
+            codes.add(String.format("%08X", rng.nextInt()));
         }
         return codes;
     }
