@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { reportsApi } from '../api/reports'
 import type { DashboardMetrics } from '../types/reporting'
+import Spinner from '../components/ui/Spinner'
 import { formatMoney as fmt } from '../lib/currency'
 
 function MetricCard({
@@ -123,11 +124,7 @@ export default function DashboardPage() {
   })
 
   if (isLoading || !metrics) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-brand-600" />
-      </div>
-    )
+    return <Spinner className="h-64" />
   }
 
   return (

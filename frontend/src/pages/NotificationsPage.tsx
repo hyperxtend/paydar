@@ -5,12 +5,11 @@ import { notificationsApi } from '../api/notifications'
 import { invoicesApi } from '../api/invoices'
 import InvoiceStatusBadge from '../components/InvoiceStatusBadge'
 import Select from '../components/ui/Select'
-import { CHANNEL_LABELS, STATUS_COLOURS } from '../types/notification'
+import Spinner from '../components/ui/Spinner'
+import { CHANNELS, CHANNEL_LABELS, STATUS_COLOURS } from '../types/notification'
 import type { NotificationChannel, NotificationRecord } from '../types/notification'
 import type { InvoiceStatus, InvoiceSummary } from '../types/invoice'
 import { formatMoney } from '../lib/currency'
-
-const CHANNELS: NotificationChannel[] = ['EMAIL', 'SMS', 'WHATSAPP', 'PUSH', 'IN_APP']
 
 function StatusBadge({ status }: { status: NotificationRecord['status'] }) {
   return (
@@ -131,11 +130,7 @@ export default function NotificationsPage() {
   const shown = showAll ? outstanding : outstanding.slice(0, PREVIEW_COUNT)
 
   if (isLoading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-brand-600" />
-      </div>
-    )
+    return <Spinner className="h-64" />
   }
 
   return (

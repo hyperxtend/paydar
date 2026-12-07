@@ -3,13 +3,9 @@ import { useParams } from 'react-router-dom'
 import { publicApi } from '../api/public'
 import { STATUS_LABELS, STATUS_COLOURS } from '../types/invoice'
 import { formatMoney as formatCurrency } from '../lib/currency'
+import { formatDate } from '../lib/date'
 import PushOptIn from '../components/PushOptIn'
-
-function formatDate(date: string) {
-  return new Intl.DateTimeFormat('en-GB', {
-    day: 'numeric', month: 'long', year: 'numeric',
-  }).format(new Date(date))
-}
+import Spinner from '../components/ui/Spinner'
 
 export default function PublicInvoicePage() {
   const { token } = useParams<{ token: string }>()
@@ -22,11 +18,7 @@ export default function PublicInvoicePage() {
   })
 
   if (isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600" />
-      </div>
-    )
+    return <Spinner className="min-h-screen bg-gray-50" />
   }
 
   if (isError || !invoice) {
@@ -89,8 +81,8 @@ export default function PublicInvoicePage() {
               </div>
               <div className="sm:text-right">
                 <p className="text-xs text-gray-500 mb-1">Invoice #{invoice.number}</p>
-                <p className="text-sm text-gray-600">Issued {formatDate(invoice.issueDate)}</p>
-                <p className="text-sm text-gray-600">Due {formatDate(invoice.dueDate)}</p>
+                <p className="text-sm text-gray-600">Issued {formatDate(invoice.issueDate, 'long')}</p>
+                <p className="text-sm text-gray-600">Due {formatDate(invoice.dueDate, 'long')}</p>
               </div>
             </div>
 

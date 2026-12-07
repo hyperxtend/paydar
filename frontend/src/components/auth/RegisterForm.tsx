@@ -1,6 +1,5 @@
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { z } from 'zod'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { useState, type ReactNode } from 'react'
@@ -8,17 +7,8 @@ import { Alert, Box, Button, InputAdornment, TextField } from '@mui/material'
 import PersonOutlinedIcon from '@mui/icons-material/PersonOutlined'
 import BusinessOutlinedIcon from '@mui/icons-material/BusinessOutlined'
 import MailOutlineIcon from '@mui/icons-material/MailOutlined'
+import { registerSchema, type RegisterFormData } from '../../schemas/auth'
 import PasswordField from './PasswordField'
-
-const registerSchema = z.object({
-  firstName: z.string().min(1, 'First name is required'),
-  lastName: z.string().min(1, 'Last name is required'),
-  email: z.string().email('Invalid email address'),
-  password: z.string().min(8, 'Password must be at least 8 characters'),
-  organisationName: z.string().min(1, 'Organisation name is required'),
-})
-
-type RegisterFormData = z.infer<typeof registerSchema>
 
 const startIcon = (icon: ReactNode) => ({
   input: { startAdornment: <InputAdornment position="start">{icon}</InputAdornment> },
